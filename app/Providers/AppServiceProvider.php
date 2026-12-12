@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Models\ChecklistSerahTerima;
 use App\Models\DokumentasiKendaraan;
 use App\Models\Geofence;
 use App\Models\Kendaraan;
@@ -43,6 +44,7 @@ class AppServiceProvider extends ServiceProvider
             Pelanggan::class,
             Geofence::class,
             DokumentasiKendaraan::class,
+            ChecklistSerahTerima::class,
             PengaturanQris::class,
             User::class,
         ] as $model) {

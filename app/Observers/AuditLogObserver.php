@@ -3,6 +3,7 @@
 namespace App\Observers;
 
 use App\Models\AuditLog;
+use App\Models\ChecklistSerahTerima;
 use App\Models\DokumentasiKendaraan;
 use App\Models\Geofence;
 use App\Models\Kendaraan;
@@ -37,6 +38,7 @@ class AuditLogObserver
         Pelanggan::class => ['pelanggan', 'Pelanggan'],
         Geofence::class => ['geofence', 'Zona geofence'],
         DokumentasiKendaraan::class => ['dokumentasi_kendaraan', 'Dokumentasi kendaraan'],
+        ChecklistSerahTerima::class => ['checklist_serah_terima', 'Checklist serah terima'],
         PengaturanQris::class => ['pengaturan_qris', 'Pengaturan QRIS'],
         User::class => ['pengguna', 'Pengguna'],
     ];

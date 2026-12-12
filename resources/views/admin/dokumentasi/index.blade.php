@@ -35,7 +35,10 @@
         <div class="header">
             <h3>{{ $penyewaan->kode_penyewaan }} — {{ $penyewaan->kendaraan->nama_kendaraan ?? '-' }}
                 ({{ $penyewaan->kendaraan->nomor_polisi ?? '-' }})</h3>
-            <a href="{{ route('admin.penyewaan.show', $penyewaan) }}" class="btn btn-muted">Kembali ke Penyewaan</a>
+            <div class="action">
+                <a href="{{ route('admin.penyewaan.checklist.index', $penyewaan) }}" class="btn">Checklist Serah Terima</a>
+                <a href="{{ route('admin.penyewaan.show', $penyewaan) }}" class="btn btn-muted">Kembali ke Penyewaan</a>
+            </div>
         </div>
 
         <p class="hint" style="margin-bottom:16px;">

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ChecklistSerahTerima;
 use App\Models\DokumentasiKendaraan;
 use App\Models\Pembayaran;
 use App\Services\FilePrivatLayanan;
@@ -18,6 +19,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  *   bukan pemilik mendapat 404 agar keberadaan data tidak bocor.
  * - fotoDokumentasi: admin & petugas; customer tetap 403 dari
  *   area staf seperti dokumentasi kondisi selama ini.
+ * - tandaTanganChecklist: admin & petugas, sama seperti
+ *   dokumentasi kondisi.
  */
 class FilePrivatController extends Controller
 {
@@ -63,6 +66,19 @@ class FilePrivatController extends Controller
         );
 
         abort_if($respons === null, 404, 'Foto dokumentasi tidak ditemukan.');
+
+        return $respons;
+    }
+
+    public function tandaTanganChecklist(ChecklistSerahTerima $checklist): StreamedResponse
+    {
+        $path = $checklist->tanda_tangan;
+        $respons = $this->filePrivat->respons(
+            $path,
+            $this->namaAman('tanda-tangan-'.$checklist->jenis.'-penyewaan-'.$checklist->penyewaan_id, $path)
+        );
+
+        abort_if($respons === null, 404, 'Tanda tangan checklist tidak ditemukan.');
 
         return $respons;
     }

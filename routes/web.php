@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuditLogController;
+use App\Http\Controllers\ChecklistSerahTerimaController;
 use App\Http\Controllers\CustomerPenyewaanController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DokumentasiKendaraanController;
@@ -89,6 +90,10 @@ Route::middleware(['auth', 'role:admin'])
         // Hapus dokumentasi kondisi hanya admin.
         Route::delete('dokumentasi/{dokumentasi}', [DokumentasiKendaraanController::class, 'destroy'])
             ->name('dokumentasi.destroy');
+
+        // Hapus checklist serah terima hanya admin.
+        Route::delete('checklist/{checklist}', [ChecklistSerahTerimaController::class, 'destroy'])
+            ->name('checklist.destroy');
     });
 
 // Admin & petugas (operasional): petugas melihat kendaraan dan pembayaran,
@@ -140,6 +145,22 @@ Route::middleware(['auth', 'role:admin,petugas'])
         // Foto dokumentasi privat untuk admin & petugas.
         Route::get('dokumentasi/{dokumentasi}/foto/{posisi}', [FilePrivatController::class, 'fotoDokumentasi'])
             ->name('dokumentasi-kendaraan.foto');
+
+        // Checklist serah terima per penyewaan (admin & petugas),
+        // melengkapi dokumentasi foto kondisi.
+        Route::get('penyewaan/{penyewaan}/checklist', [ChecklistSerahTerimaController::class, 'index'])
+            ->name('penyewaan.checklist.index');
+        Route::get('penyewaan/{penyewaan}/checklist/create', [ChecklistSerahTerimaController::class, 'create'])
+            ->name('penyewaan.checklist.create');
+        Route::post('penyewaan/{penyewaan}/checklist', [ChecklistSerahTerimaController::class, 'store'])
+            ->name('penyewaan.checklist.store');
+        Route::get('checklist/{checklist}/edit', [ChecklistSerahTerimaController::class, 'edit'])
+            ->name('checklist.edit');
+        Route::put('checklist/{checklist}', [ChecklistSerahTerimaController::class, 'update'])
+            ->name('checklist.update');
+        // Tanda tangan checklist privat untuk admin & petugas.
+        Route::get('checklist/{checklist}/tanda-tangan', [FilePrivatController::class, 'tandaTanganChecklist'])
+            ->name('checklist.tanda-tangan');
 
         // Zona geofence: petugas hanya melihat daftar dan detail.
         Route::resource('geofence', GeofenceController::class)
