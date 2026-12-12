@@ -14,12 +14,27 @@ return new class extends Migration
             $table->dateTime('qris_expired_at')->nullable()->after('qris_image');
         });
 
-        DB::statement("
-            ALTER TABLE pembayaran
-            MODIFY metode_pembayaran
-            ENUM('tunai', 'transfer', 'e_wallet', 'qris')
-            NOT NULL
-        ");
+        if (DB::getDriverName() === 'mysql') {
+            DB::statement("
+                ALTER TABLE pembayaran
+                MODIFY metode_pembayaran
+                ENUM('tunai', 'transfer', 'e_wallet', 'qris')
+                NOT NULL
+            ");
+
+            return;
+        }
+
+        // SQLite (dipakai test) tidak mengenal MODIFY ... ENUM,
+        // jadi ubah definisi kolom lewat schema builder.
+        Schema::table('pembayaran', function (Blueprint $table) {
+            $table->enum('metode_pembayaran', [
+                'tunai',
+                'transfer',
+                'e_wallet',
+                'qris',
+            ])->change();
+        });
     }
 
     public function down(): void
@@ -32,12 +47,22 @@ return new class extends Migration
             );
         }
 
-        DB::statement("
-            ALTER TABLE pembayaran
-            MODIFY metode_pembayaran
-            ENUM('tunai', 'transfer', 'e_wallet')
-            NOT NULL
-        ");
+        if (DB::getDriverName() === 'mysql') {
+            DB::statement("
+                ALTER TABLE pembayaran
+                MODIFY metode_pembayaran
+                ENUM('tunai', 'transfer', 'e_wallet')
+                NOT NULL
+            ");
+        } else {
+            Schema::table('pembayaran', function (Blueprint $table) {
+                $table->enum('metode_pembayaran', [
+                    'tunai',
+                    'transfer',
+                    'e_wallet',
+                ])->change();
+            });
+        }
 
         Schema::table('pembayaran', function (Blueprint $table) {
             $table->dropColumn([

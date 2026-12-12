@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\CustomerPenyewaanController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\HomeController;
 use App\Http\Controllers\KendaraanController;
 use App\Http\Controllers\PelangganController;
 use App\Http\Controllers\PembayaranController;
@@ -12,18 +13,9 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\PelacakanGpsController;
 
-Route::get('/', function () {
-    if (!auth()->check()) {
-        return redirect()->route('login');
-    }
-
-    return match (auth()->user()->role) {
-        'admin' => redirect()->route('admin.dashboard'),
-        'petugas' => redirect()->route('petugas.dashboard'),
-        'customer' => redirect()->route('customer.dashboard'),
-        default => abort(403),
-    };
-});
+// Homepage publik: tamu melihat katalog kendaraan tersedia,
+// pengguna login diarahkan ke dashboard sesuai role.
+Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/dashboard', function () {
     return redirect('/');
 })->middleware(['auth'])->name('dashboard');
