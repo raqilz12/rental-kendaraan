@@ -18,6 +18,12 @@
     .peta-kartu button.fokus:hover { text-decoration: underline; }
     .peta-meta { font-size: 13px; color: #475569; line-height: 1.7; margin-top: 6px; }
     .peta-aksi { margin-top: 10px; }
+    .peta-peringatan {
+        background: #fee2e2; color: #991b1b; border-radius: 10px;
+        padding: 13px 15px; font-size: 13px; line-height: 1.7; margin-bottom: 18px;
+    }
+    .peta-peringatan ul { margin: 6px 0 0 18px; }
+    .peta-peringatan a { color: #991b1b; font-weight: 700; }
     .peta-catatan {
         background: #eff6ff; color: #1e3a8a; border-radius: 10px;
         padding: 13px 15px; font-size: 13px; line-height: 1.7; margin-bottom: 18px;
@@ -44,11 +50,47 @@
             menutup browser atau mencabut izin lokasi.
         </div>
 
-        @if($kendaraanBerGps->isNotEmpty())
+        @if($kendaraanDiLuar->isNotEmpty())
+            <div class="peta-peringatan" role="alert">
+                <strong>Peringatan geofence:</strong>
+                {{ $kendaraanDiLuar->count() }} kendaraan berada di luar area
+                berdasarkan lokasi GPS terakhirnya.
+                <ul>
+                    @foreach($kendaraanDiLuar as $kendaraan)
+                        <li>
+                            <a href="{{ route('admin.peta.riwayat', $kendaraan) }}">
+                                {{ $kendaraan->nama_kendaraan }} ({{ $kendaraan->nomor_polisi }})
+                            </a>
+                            — zona {{ $kendaraan->lokasiTerakhir->geofence?->nama ?? '-' }},
+                            jarak {{ number_format((float) $kendaraan->lokasiTerakhir->jarak_dari_pusat_meter, 0) }} meter dari pusat,
+                            GPS terakhir {{ $kendaraan->lokasiTerakhir->waktu_pelacakan?->format('d/m/Y H:i:s') }}
+                        </li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
+        @if($geofenceAktif->isEmpty())
+            <div class="peta-catatan">
+                Belum ada zona geofence aktif, jadi status di dalam/di luar area
+                belum dievaluasi.
+                @if(auth()->user()->role === 'admin')
+                    Buat zona di menu <a href="{{ route('admin.geofence.create') }}">Geofencing</a>.
+                @endif
+            </div>
+        @endif
+
+        @if($kendaraanBerGps->isNotEmpty() || $geofenceAktif->isNotEmpty())
             <div class="peta-layout">
                 <div id="peta-kendaraan" role="img" aria-label="Peta lokasi terakhir kendaraan"></div>
 
                 <div class="peta-daftar">
+                    @if($kendaraanBerGps->isEmpty())
+                        <div class="empty">
+                            Lokasi kendaraan belum tersedia. Lingkaran pada peta adalah
+                            zona geofence aktif.
+                        </div>
+                    @endif
                     @foreach($kendaraanBerGps as $kendaraan)
                         @php($lokasi = $kendaraan->lokasiTerakhir)
                         <article class="peta-kartu">
@@ -59,6 +101,17 @@
                                 {{ $kendaraan->merek }} | {{ $kendaraan->nomor_polisi }}<br>
                                 Status kendaraan:
                                 <span class="status {{ $kendaraan->status }}">{{ ucfirst($kendaraan->status) }}</span><br>
+                                Geofence:
+                                @if($lokasi->status_geofence)
+                                    <span class="status {{ $lokasi->status_geofence }}">
+                                        {{ $lokasi->status_geofence === 'di_dalam' ? 'Di dalam area' : 'Di luar area' }}
+                                    </span>
+                                    {{ $lokasi->geofence?->nama }}
+                                    ({{ number_format((float) $lokasi->jarak_dari_pusat_meter, 0) }} meter dari pusat)
+                                @else
+                                    <span class="status">Belum dievaluasi</span>
+                                @endif
+                                <br>
                                 Pelanggan: {{ $lokasi->penyewaan?->pelanggan?->nama_lengkap ?? '-' }}<br>
                                 Penyewaan: {{ $lokasi->penyewaan?->kode_penyewaan ?? '-' }}
                                 @if($lokasi->penyewaan)
@@ -130,12 +183,13 @@
     </section>
 @endsection
 
-@if($kendaraanBerGps->isNotEmpty())
+@if($kendaraanBerGps->isNotEmpty() || $geofenceAktif->isNotEmpty())
     @push('scripts')
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script>
         (function () {
             const penanda = {{ Illuminate\Support\Js::from($penandaPeta) }};
+            const zonaGeofence = {{ Illuminate\Support\Js::from($zonaPeta) }};
 
             const peta = L.map('peta-kendaraan');
 
@@ -165,6 +219,19 @@
                 wadah.appendChild(barisPopup('Merek', data.merek));
                 wadah.appendChild(barisPopup('Nomor polisi', data.nomor_polisi));
                 wadah.appendChild(barisPopup('Status kendaraan', data.status));
+                wadah.appendChild(barisPopup(
+                    'Geofence',
+                    data.status_geofence === 'di_dalam'
+                        ? 'Di dalam area'
+                        : (data.status_geofence === 'di_luar' ? 'Di luar area' : 'Belum dievaluasi')
+                ));
+                wadah.appendChild(barisPopup('Zona terdekat', data.nama_geofence));
+                wadah.appendChild(barisPopup(
+                    'Jarak dari pusat zona',
+                    data.jarak_dari_pusat_meter === null
+                        ? null
+                        : Math.round(data.jarak_dari_pusat_meter).toLocaleString('id-ID') + ' meter'
+                ));
                 wadah.appendChild(barisPopup('Pelanggan', data.nama_pelanggan));
                 wadah.appendChild(barisPopup('Penyewaan', data.kode_penyewaan));
                 wadah.appendChild(barisPopup('GPS terakhir', data.waktu_pelacakan));
@@ -187,19 +254,46 @@
                 return wadah;
             }
 
+            const lingkaranZona = zonaGeofence.map(function (zona) {
+                const lingkaran = L.circle([zona.latitude, zona.longitude], {
+                    radius: zona.radius_meter,
+                    color: '#2563eb',
+                    fillColor: '#3b82f6',
+                    fillOpacity: 0.12
+                }).addTo(peta);
+
+                const label = document.createElement('div');
+                const judul = document.createElement('strong');
+                judul.textContent = zona.nama;
+                label.appendChild(judul);
+                label.appendChild(document.createElement('br'));
+                label.appendChild(document.createTextNode(
+                    'Radius ' + zona.radius_meter.toLocaleString('id-ID') + ' meter'
+                ));
+                lingkaran.bindPopup(label);
+                lingkaran.bindTooltip(zona.nama);
+
+                return lingkaran;
+            });
+
             const markers = penanda.map(function (data) {
                 return L.marker([data.latitude, data.longitude])
                     .addTo(peta)
                     .bindPopup(isiPopup(data));
             });
 
-            if (markers.length === 1) {
+            const semuaBatas = markers.map(function (marker) {
+                return marker.getLatLng();
+            });
+            lingkaranZona.forEach(function (lingkaran) {
+                semuaBatas.push(lingkaran.getBounds().getNorthEast());
+                semuaBatas.push(lingkaran.getBounds().getSouthWest());
+            });
+
+            if (markers.length === 1 && lingkaranZona.length === 0) {
                 peta.setView(markers[0].getLatLng(), 15);
-            } else if (markers.length > 1) {
-                const batas = L.latLngBounds(markers.map(function (marker) {
-                    return marker.getLatLng();
-                }));
-                peta.fitBounds(batas, { padding: [40, 40] });
+            } else if (semuaBatas.length > 0) {
+                peta.fitBounds(L.latLngBounds(semuaBatas), { padding: [40, 40] });
             }
 
             document.querySelectorAll('[data-fokus-marker]').forEach(function (tombol) {

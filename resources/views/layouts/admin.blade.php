@@ -55,10 +55,10 @@
         th { background: #f8fafc; color: #475569; font-weight: 600; }
         tr:hover td { background: #f8fafc; }
         .status { padding: 5px 10px; border-radius: 20px; font-size: 12px; display: inline-block; background: #e2e8f0; color: #334155; }
-        .tersedia, .aktif, .berhasil, .selesai { background: #dcfce7; color: #166534; }
+        .tersedia, .aktif, .berhasil, .selesai, .di_dalam { background: #dcfce7; color: #166534; }
         .disewa, .berlangsung, .dikonfirmasi { background: #dbeafe; color: #1e40af; }
         .perawatan, .menunggu { background: #fef3c7; color: #92400e; }
-        .nonaktif, .dibatalkan, .ditolak { background: #fee2e2; color: #991b1b; }
+        .nonaktif, .dibatalkan, .ditolak, .di_luar { background: #fee2e2; color: #991b1b; }
         .action { display: flex; align-items: center; gap: 12px; }
         .edit { color: #2563eb; text-decoration: none; }
         .delete { color: #dc2626; border: none; background: none; cursor: pointer; font-size: 14px; }
@@ -153,6 +153,11 @@
             Peta Pelacakan
         </a>
 
+        <a href="{{ route('admin.geofence.index') }}"
+           @class(['active' => $menu === 'geofence'])>
+            Geofencing
+        </a>
+
     @elseif(Auth::user()->role === 'petugas')
 
         <div class="menu-title">MENU PETUGAS</div>
@@ -190,6 +195,11 @@
         <a href="{{ route('admin.peta.index') }}"
            @class(['active' => $menu === 'peta'])>
             Peta Pelacakan
+        </a>
+
+        <a href="{{ route('admin.geofence.index') }}"
+           @class(['active' => $menu === 'geofence'])>
+            Geofencing
         </a>
 
     @endif

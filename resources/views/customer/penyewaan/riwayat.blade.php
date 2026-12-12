@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -795,9 +794,12 @@ document.querySelectorAll('.gps-start').forEach(button => {
                         throw new Error(result.message || 'Gagal mengirim lokasi.');
                     }
 
-                    statusText.textContent =
-                        'Lokasi berhasil dikirim. Akurasi: ' +
-                        Math.round(coords.accuracy) + ' meter.';
+                    statusText.textContent = result.peringatan
+                        ? result.message + ' Akurasi: ' +
+                            Math.round(coords.accuracy) + ' meter.'
+                        : 'Lokasi berhasil dikirim. Akurasi: ' +
+                            Math.round(coords.accuracy) + ' meter.';
+                    statusText.style.color = result.peringatan ? '#dc2626' : '';
                 } catch (error) {
                     statusText.textContent = error.message;
                 }

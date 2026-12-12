@@ -3,6 +3,7 @@
 use App\Http\Controllers\CustomerPenyewaanController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DokumentasiKendaraanController;
+use App\Http\Controllers\GeofenceController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\KendaraanController;
 use App\Http\Controllers\PelangganController;
@@ -51,6 +52,12 @@ Route::middleware(['auth', 'role:admin'])
         Route::resource('pembayaran', PembayaranController::class)
             ->except(['index', 'show']);
 
+        // Kelola zona geofence hanya admin (petugas hanya melihat).
+        Route::post('geofence/{geofence}/toggle-aktif', [GeofenceController::class, 'toggleAktif'])
+            ->name('geofence.toggle-aktif');
+        Route::resource('geofence', GeofenceController::class)
+            ->except(['index', 'show']);
+
         // Hapus dokumentasi kondisi hanya admin.
         Route::delete('dokumentasi/{dokumentasi}', [DokumentasiKendaraanController::class, 'destroy'])
             ->name('dokumentasi.destroy');
@@ -97,6 +104,10 @@ Route::middleware(['auth', 'role:admin,petugas'])
             ->name('dokumentasi.edit');
         Route::put('dokumentasi/{dokumentasi}', [DokumentasiKendaraanController::class, 'update'])
             ->name('dokumentasi.update');
+
+        // Zona geofence: petugas hanya melihat daftar dan detail.
+        Route::resource('geofence', GeofenceController::class)
+            ->only(['index', 'show']);
 
         // Peta pelacakan GPS kendaraan (read-only, admin & petugas).
         Route::get('peta', [PetaPelacakanController::class, 'index'])

@@ -40,6 +40,13 @@
             <h2>{{ $stats['total_pembayaran'] }}</h2>
         </div>
         <div class="stat">
+            <p>Kendaraan di Luar Area Geofence</p>
+            <h2>{{ $stats['kendaraan_di_luar_area'] ?? 0 }}</h2>
+            <p style="margin-top:8px;">
+                <a href="{{ route('admin.peta.index') }}" class="edit">Lihat Peta Pelacakan</a>
+            </p>
+        </div>
+        <div class="stat">
             <p>Pendapatan</p>
             <h2>Rp {{ number_format($stats['pendapatan'], 0, ',', '.') }}</h2>
         </div>

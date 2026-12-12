@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Geofence;
 use App\Models\Kendaraan;
 use App\Models\PelacakanGps;
 use Illuminate\Http\Request;
@@ -18,7 +19,7 @@ class PetaPelacakanController extends Controller
     public function index()
     {
         $kendaraans = Kendaraan::query()
-            ->with(['lokasiTerakhir.penyewaan.pelanggan'])
+            ->with(['lokasiTerakhir.penyewaan.pelanggan', 'lokasiTerakhir.geofence'])
             ->orderBy('nama_kendaraan')
             ->get();
 
@@ -52,13 +53,39 @@ class PetaPelacakanController extends Controller
                 'status_penyewaan' => $penyewaan?->status,
                 'nama_pelanggan' => $penyewaan?->pelanggan?->nama_lengkap,
                 'url_riwayat' => route('admin.peta.riwayat', $kendaraan),
+                'status_geofence' => $lokasi->status_geofence,
+                'jarak_dari_pusat_meter' => $lokasi->jarak_dari_pusat_meter !== null
+                    ? (float) $lokasi->jarak_dari_pusat_meter
+                    : null,
+                'nama_geofence' => $lokasi->geofence?->nama,
             ];
         })->all();
+
+        // Zona aktif digambar sebagai lingkaran di peta.
+        $geofenceAktif = Geofence::query()
+            ->where('aktif', true)
+            ->orderBy('nama')
+            ->get();
+
+        $zonaPeta = $geofenceAktif->map(fn (Geofence $zona) => [
+            'nama' => $zona->nama,
+            'latitude' => (float) $zona->latitude,
+            'longitude' => (float) $zona->longitude,
+            'radius_meter' => (int) $zona->radius_meter,
+        ])->all();
+
+        // Peringatan: kendaraan yang lokasi terakhirnya di luar area.
+        $kendaraanDiLuar = $kendaraanBerGps
+            ->filter(fn (Kendaraan $kendaraan) => $kendaraan->lokasiTerakhir->status_geofence === 'di_luar')
+            ->values();
 
         return view('admin.peta.index', compact(
             'kendaraanBerGps',
             'kendaraanTanpaGps',
             'penandaPeta',
+            'geofenceAktif',
+            'zonaPeta',
+            'kendaraanDiLuar',
         ));
     }
 
@@ -105,12 +132,16 @@ class PetaPelacakanController extends Controller
                 'akurasi' => $titik->akurasi !== null ? (float) $titik->akurasi : null,
                 'kecepatan' => $titik->kecepatan !== null ? (float) $titik->kecepatan : null,
                 'waktu_pelacakan' => $titik->waktu_pelacakan?->format('d/m/Y H:i:s'),
+                'status_geofence' => $titik->status_geofence,
+                'jarak_dari_pusat_meter' => $titik->jarak_dari_pusat_meter !== null
+                    ? (float) $titik->jarak_dari_pusat_meter
+                    : null,
             ])
             ->all();
 
         // Tabel menampilkan 50 titik terbaru.
         $titikTerbaru = (clone $query)
-            ->with(['penyewaan.pelanggan'])
+            ->with(['penyewaan.pelanggan', 'geofence'])
             ->orderByDesc('waktu_pelacakan')
             ->orderByDesc('id')
             ->limit(50)
@@ -125,6 +156,18 @@ class PetaPelacakanController extends Controller
             ->orderByDesc('tanggal_sewa')
             ->get();
 
+        $zonaPeta = Geofence::query()
+            ->where('aktif', true)
+            ->orderBy('nama')
+            ->get()
+            ->map(fn (Geofence $zona) => [
+                'nama' => $zona->nama,
+                'latitude' => (float) $zona->latitude,
+                'longitude' => (float) $zona->longitude,
+                'radius_meter' => (int) $zona->radius_meter,
+            ])
+            ->all();
+
         return view('admin.peta.riwayat', compact(
             'kendaraan',
             'titikPeta',
@@ -132,6 +175,7 @@ class PetaPelacakanController extends Controller
             'totalTitik',
             'daftarPenyewaan',
             'penyewaanId',
+            'zonaPeta',
         ));
     }
 }

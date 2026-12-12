@@ -4,12 +4,17 @@ namespace App\Http\Controllers;
 
 use App\Models\PelacakanGps;
 use App\Models\Penyewaan;
+use App\Services\GeofencingLayanan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class PelacakanGpsController extends Controller
 {
-    public function simpanLokasi(Request $request, Penyewaan $penyewaan)
+    public function simpanLokasi(
+        Request $request,
+        Penyewaan $penyewaan,
+        GeofencingLayanan $geofencing,
+    )
     {
         $validated = $request->validate([
             'latitude' => ['required', 'numeric', 'between:-90,90'],
@@ -30,18 +35,40 @@ class PelacakanGpsController extends Controller
             ], 422);
         }
 
+        // Evaluasi terhadap geofence aktif. Bila tidak ada zona aktif,
+        // status/jarak bernilai null dan titik GPS tetap disimpan.
+        $evaluasi = $geofencing->evaluasi(
+            (float) $validated['latitude'],
+            (float) $validated['longitude'],
+        );
+
         PelacakanGps::create([
             'kendaraan_id' => $penyewaan->kendaraan_id,
             'penyewaan_id' => $penyewaan->id,
+            'geofence_id' => $evaluasi['geofence_id'],
             'latitude' => $validated['latitude'],
             'longitude' => $validated['longitude'],
             'kecepatan' => $validated['kecepatan'] ?? null,
             'akurasi' => $validated['akurasi'] ?? null,
+            'jarak_dari_pusat_meter' => $evaluasi['jarak_dari_pusat_meter'],
+            'status_geofence' => $evaluasi['status_geofence'],
             'waktu_pelacakan' => now(),
         ]);
 
+        $diLuarArea = $evaluasi['status_geofence'] === 'di_luar';
+
         return response()->json([
-            'message' => 'Lokasi berhasil dikirim.',
+            'message' => $diLuarArea
+                ? 'Lokasi berhasil dikirim. Perhatian: kendaraan berada di luar area geofence'
+                    . ($evaluasi['nama_geofence'] ? ' ' . $evaluasi['nama_geofence'] : '')
+                    . '.'
+                : 'Lokasi berhasil dikirim.',
+            'status_geofence' => $evaluasi['status_geofence'],
+            'jarak_dari_pusat_meter' => $evaluasi['jarak_dari_pusat_meter'],
+            'nama_geofence' => $evaluasi['nama_geofence'],
+            'peringatan' => $diLuarArea
+                ? 'Kendaraan berada di luar area yang diizinkan.'
+                : null,
         ]);
     }
 }

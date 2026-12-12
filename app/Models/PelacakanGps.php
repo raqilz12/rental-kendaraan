@@ -12,10 +12,13 @@ class PelacakanGps extends Model
     protected $fillable = [
         'kendaraan_id',
         'penyewaan_id',
+        'geofence_id',
         'latitude',
         'longitude',
         'kecepatan',
         'akurasi',
+        'jarak_dari_pusat_meter',
+        'status_geofence',
         'waktu_pelacakan',
     ];
 
@@ -26,6 +29,7 @@ class PelacakanGps extends Model
             'longitude' => 'decimal:7',
             'kecepatan' => 'decimal:2',
             'akurasi' => 'decimal:2',
+            'jarak_dari_pusat_meter' => 'decimal:2',
             'waktu_pelacakan' => 'datetime',
         ];
     }
@@ -36,6 +40,11 @@ class PelacakanGps extends Model
     }
     public function penyewaan(): BelongsTo
     {
-    return $this->belongsTo(Penyewaan::class);
+        return $this->belongsTo(Penyewaan::class);
+    }
+
+    public function geofence(): BelongsTo
+    {
+        return $this->belongsTo(Geofence::class);
     }
 }

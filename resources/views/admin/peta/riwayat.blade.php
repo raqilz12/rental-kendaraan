@@ -63,6 +63,7 @@
                 <span><strong>A</strong> = titik awal pada rentang yang ditampilkan</span>
                 <span><strong>B</strong> = titik terakhir</span>
                 <span>Peta menampilkan maksimal 200 titik terakhir.</span>
+                <span>Titik merah = di luar area geofence.</span>
             </div>
         @else
             <div class="empty" style="margin-bottom:20px;">
@@ -85,6 +86,8 @@
                             <th>Longitude</th>
                             <th>Akurasi</th>
                             <th>Kecepatan</th>
+                            <th>Geofence</th>
+                            <th>Jarak dari Pusat</th>
                             <th>Penyewaan</th>
                             <th>Pelanggan</th>
                         </tr>
@@ -97,6 +100,21 @@
                                 <td>{{ number_format((float) $titik->longitude, 7) }}</td>
                                 <td>{{ $titik->akurasi !== null ? number_format((float) $titik->akurasi, 0) . ' meter' : '-' }}</td>
                                 <td>{{ $titik->kecepatan !== null ? number_format((float) $titik->kecepatan * 3.6, 1) . ' km/jam' : '-' }}</td>
+                                <td>
+                                    @if($titik->status_geofence)
+                                        <span class="status {{ $titik->status_geofence }}">
+                                            {{ $titik->status_geofence === 'di_dalam' ? 'Di dalam area' : 'Di luar area' }}
+                                        </span>
+                                        <br>{{ $titik->geofence?->nama }}
+                                    @else
+                                        Belum dievaluasi
+                                    @endif
+                                </td>
+                                <td>
+                                    {{ $titik->jarak_dari_pusat_meter !== null
+                                        ? number_format((float) $titik->jarak_dari_pusat_meter, 0) . ' meter'
+                                        : '-' }}
+                                </td>
                                 <td>{{ $titik->penyewaan?->kode_penyewaan ?? '-' }}</td>
                                 <td>{{ $titik->penyewaan?->pelanggan?->nama_lengkap ?? '-' }}</td>
                             </tr>
@@ -116,6 +134,7 @@
     <script>
         (function () {
             const titik = {{ Illuminate\Support\Js::from($titikPeta) }};
+            const zonaGeofence = {{ Illuminate\Support\Js::from($zonaPeta) }};
             const koordinat = titik.map(function (item) {
                 return [item.latitude, item.longitude];
             });
@@ -148,12 +167,55 @@
                         ? '-'
                         : (data.kecepatan * 3.6).toFixed(1) + ' km/jam')
                 ));
+                wadah.appendChild(document.createElement('br'));
+                wadah.appendChild(document.createTextNode(
+                    'Geofence: ' + (data.status_geofence === 'di_dalam'
+                        ? 'Di dalam area'
+                        : (data.status_geofence === 'di_luar' ? 'Di luar area' : 'Belum dievaluasi'))
+                ));
+                if (data.jarak_dari_pusat_meter !== null && data.jarak_dari_pusat_meter !== undefined) {
+                    wadah.appendChild(document.createElement('br'));
+                    wadah.appendChild(document.createTextNode(
+                        'Jarak dari pusat: '
+                        + Math.round(data.jarak_dari_pusat_meter).toLocaleString('id-ID')
+                        + ' meter'
+                    ));
+                }
                 return wadah;
             }
+
+            zonaGeofence.forEach(function (zona) {
+                const lingkaran = L.circle([zona.latitude, zona.longitude], {
+                    radius: zona.radius_meter,
+                    color: '#2563eb',
+                    fillColor: '#3b82f6',
+                    fillOpacity: 0.10
+                }).addTo(peta);
+                const label = document.createElement('div');
+                const judul = document.createElement('strong');
+                judul.textContent = zona.nama;
+                label.appendChild(judul);
+                label.appendChild(document.createElement('br'));
+                label.appendChild(document.createTextNode(
+                    'Radius ' + zona.radius_meter.toLocaleString('id-ID') + ' meter'
+                ));
+                lingkaran.bindPopup(label);
+                lingkaran.bindTooltip(zona.nama);
+            });
 
             if (koordinat.length > 1) {
                 L.polyline(koordinat, { color: '#2563eb', weight: 4 }).addTo(peta);
             }
+
+            titik.forEach(function (item) {
+                if (item.status_geofence !== 'di_luar') return;
+                L.circleMarker([item.latitude, item.longitude], {
+                    radius: 7,
+                    color: '#dc2626',
+                    fillColor: '#ef4444',
+                    fillOpacity: 0.9
+                }).addTo(peta).bindPopup(isiPopup('Di luar area geofence', item));
+            });
 
             L.marker(koordinat[0])
                 .addTo(peta)

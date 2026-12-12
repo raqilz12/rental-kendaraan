@@ -20,6 +20,12 @@ class DashboardController extends Controller
             'penyewaan_aktif' => Penyewaan::whereIn('status', ['dikonfirmasi', 'berlangsung'])->count(),
             'total_pembayaran' => Pembayaran::count(),
             'pendapatan' => (float) Pembayaran::where('status_pembayaran', 'berhasil')->sum('jumlah_bayar'),
+            // Kendaraan yang lokasi GPS terakhirnya di luar area geofence.
+            'kendaraan_di_luar_area' => Kendaraan::query()
+                ->with('lokasiTerakhir')
+                ->get()
+                ->filter(fn (Kendaraan $kendaraan) => $kendaraan->lokasiTerakhir?->status_geofence === 'di_luar')
+                ->count(),
         ];
 
         $aktivitas = Penyewaan::with(['pelanggan', 'kendaraan'])
