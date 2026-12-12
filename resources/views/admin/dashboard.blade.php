@@ -62,6 +62,13 @@
             </p>
         </div>
         <div class="stat">
+            <p>Titik GPS Mencurigakan (7 Hari Terakhir)</p>
+            <h2>{{ $stats['titik_gps_mencurigakan'] ?? 0 }}</h2>
+            <p style="margin-top:8px;">
+                <a href="{{ route('admin.peta.index') }}" class="edit">Lihat Peta Pelacakan</a>
+            </p>
+        </div>
+        <div class="stat">
             <p>Pendapatan</p>
             <h2>Rp {{ number_format($stats['pendapatan'], 0, ',', '.') }}</h2>
         </div>

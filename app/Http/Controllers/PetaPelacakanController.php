@@ -58,6 +58,11 @@ class PetaPelacakanController extends Controller
                     ? (float) $lokasi->jarak_dari_pusat_meter
                     : null,
                 'nama_geofence' => $lokasi->geofence?->nama,
+                'status_anomali' => $lokasi->status_anomali,
+                'kecepatan_tersirat_kmh' => $lokasi->kecepatan_tersirat_kmh !== null
+                    ? (float) $lokasi->kecepatan_tersirat_kmh
+                    : null,
+                'alasan_anomali' => $lokasi->alasan_anomali,
             ];
         })->all();
 
@@ -69,14 +74,21 @@ class PetaPelacakanController extends Controller
 
         $zonaPeta = $geofenceAktif->map(fn (Geofence $zona) => [
             'nama' => $zona->nama,
+            'tipe' => $zona->tipe ?? 'lingkaran',
             'latitude' => (float) $zona->latitude,
             'longitude' => (float) $zona->longitude,
-            'radius_meter' => (int) $zona->radius_meter,
+            'radius_meter' => $zona->radius_meter !== null ? (int) $zona->radius_meter : null,
+            'poligon' => $zona->poligon,
         ])->all();
 
         // Peringatan: kendaraan yang lokasi terakhirnya di luar area.
         $kendaraanDiLuar = $kendaraanBerGps
             ->filter(fn (Kendaraan $kendaraan) => $kendaraan->lokasiTerakhir->status_geofence === 'di_luar')
+            ->values();
+
+        // Peringatan: lokasi terakhir terdeteksi anomali perpindahan GPS.
+        $kendaraanMencurigakan = $kendaraanBerGps
+            ->filter(fn (Kendaraan $kendaraan) => $kendaraan->lokasiTerakhir->status_anomali === 'mencurigakan')
             ->values();
 
         return view('admin.peta.index', compact(
@@ -86,6 +98,7 @@ class PetaPelacakanController extends Controller
             'geofenceAktif',
             'zonaPeta',
             'kendaraanDiLuar',
+            'kendaraanMencurigakan',
         ));
     }
 
@@ -136,6 +149,11 @@ class PetaPelacakanController extends Controller
                 'jarak_dari_pusat_meter' => $titik->jarak_dari_pusat_meter !== null
                     ? (float) $titik->jarak_dari_pusat_meter
                     : null,
+                'status_anomali' => $titik->status_anomali,
+                'kecepatan_tersirat_kmh' => $titik->kecepatan_tersirat_kmh !== null
+                    ? (float) $titik->kecepatan_tersirat_kmh
+                    : null,
+                'alasan_anomali' => $titik->alasan_anomali,
             ])
             ->all();
 
@@ -162,9 +180,11 @@ class PetaPelacakanController extends Controller
             ->get()
             ->map(fn (Geofence $zona) => [
                 'nama' => $zona->nama,
+                'tipe' => $zona->tipe ?? 'lingkaran',
                 'latitude' => (float) $zona->latitude,
                 'longitude' => (float) $zona->longitude,
-                'radius_meter' => (int) $zona->radius_meter,
+                'radius_meter' => $zona->radius_meter !== null ? (int) $zona->radius_meter : null,
+                'poligon' => $zona->poligon,
             ])
             ->all();
 

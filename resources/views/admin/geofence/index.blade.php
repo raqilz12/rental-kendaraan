@@ -14,9 +14,10 @@
         </div>
 
         <p class="hint" style="margin-bottom:16px;">
-            Titik GPS pelanggan dievaluasi terhadap zona aktif. Kendaraan dianggap
-            di dalam area bila berada di dalam salah satu zona aktif; status dan
-            jarak dari pusat zona terdekat dicatat pada setiap titik GPS.
+            Titik GPS pelanggan dievaluasi terhadap zona aktif, baik lingkaran
+            (Haversine ke titik pusat) maupun poligon (Point-in-Polygon).
+            Kendaraan dianggap di dalam area bila berada di dalam salah satu
+            zona aktif; status dan jaraknya dicatat pada setiap titik GPS.
         </p>
 
         @if($geofences->isEmpty())
@@ -34,7 +35,7 @@
                         <tr>
                             <th>Nama Zona</th>
                             <th>Titik Pusat</th>
-                            <th>Radius</th>
+                            <th>Bentuk Zona</th>
                             <th>Status</th>
                             <th>Titik GPS</th>
                             <th>Di Luar Area</th>
@@ -56,7 +57,15 @@
                                     {{ number_format((float) $geofence->latitude, 7) }},
                                     {{ number_format((float) $geofence->longitude, 7) }}
                                 </td>
-                                <td>{{ number_format($geofence->radius_meter) }} meter</td>
+                                <td>
+                                    @if(($geofence->tipe ?? 'lingkaran') === 'poligon')
+                                        <span class="status">Poligon</span><br>
+                                        {{ count($geofence->poligon ?? []) }} titik sudut
+                                    @else
+                                        <span class="status">Lingkaran</span><br>
+                                        Radius {{ number_format((int) $geofence->radius_meter) }} meter
+                                    @endif
+                                </td>
                                 <td>
                                     <span class="status {{ $geofence->aktif ? 'aktif' : 'nonaktif' }}">
                                         {{ $geofence->aktif ? 'Aktif' : 'Nonaktif' }}

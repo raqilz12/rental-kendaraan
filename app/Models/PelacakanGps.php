@@ -19,6 +19,9 @@ class PelacakanGps extends Model
         'akurasi',
         'jarak_dari_pusat_meter',
         'status_geofence',
+        'kecepatan_tersirat_kmh',
+        'status_anomali',
+        'alasan_anomali',
         'waktu_pelacakan',
     ];
 
@@ -30,6 +33,7 @@ class PelacakanGps extends Model
             'kecepatan' => 'decimal:2',
             'akurasi' => 'decimal:2',
             'jarak_dari_pusat_meter' => 'decimal:2',
+            'kecepatan_tersirat_kmh' => 'decimal:2',
             'waktu_pelacakan' => 'datetime',
         ];
     }

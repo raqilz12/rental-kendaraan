@@ -31,13 +31,24 @@
                     {{ $geofence->aktif ? 'Aktif' : 'Nonaktif' }}
                 </span>
             </dd>
-            <dt>Titik pusat</dt>
+            <dt>Bentuk zona</dt>
+            <dd>
+                <span class="status">
+                    {{ ($geofence->tipe ?? 'lingkaran') === 'poligon' ? 'Poligon' : 'Lingkaran' }}
+                </span>
+            </dd>
+            <dt>{{ ($geofence->tipe ?? 'lingkaran') === 'poligon' ? 'Titik pusat (centroid)' : 'Titik pusat' }}</dt>
             <dd>
                 {{ number_format((float) $geofence->latitude, 7) }},
                 {{ number_format((float) $geofence->longitude, 7) }}
             </dd>
-            <dt>Radius</dt>
-            <dd>{{ number_format($geofence->radius_meter) }} meter</dd>
+            @if(($geofence->tipe ?? 'lingkaran') === 'poligon')
+                <dt>Titik sudut</dt>
+                <dd>{{ count($geofence->poligon ?? []) }} titik sudut</dd>
+            @else
+                <dt>Radius</dt>
+                <dd>{{ number_format((int) $geofence->radius_meter) }} meter</dd>
+            @endif
             <dt>Keterangan</dt>
             <dd>{{ $geofence->keterangan ?: '-' }}</dd>
             <dt>Titik GPS tercatat</dt>
@@ -59,7 +70,7 @@
                             <th>Waktu</th>
                             <th>Kendaraan</th>
                             <th>Pelanggan</th>
-                            <th>Jarak dari Pusat</th>
+                            <th>Jarak</th>
                             <th>Status</th>
                         </tr>
                     </thead>
@@ -103,9 +114,11 @@
     (function () {
         const zona = {{ Illuminate\Support\Js::from([
             'nama' => $geofence->nama,
+            'tipe' => $geofence->tipe ?? 'lingkaran',
             'latitude' => (float) $geofence->latitude,
             'longitude' => (float) $geofence->longitude,
-            'radius_meter' => (int) $geofence->radius_meter,
+            'radius_meter' => $geofence->radius_meter !== null ? (int) $geofence->radius_meter : null,
+            'poligon' => $geofence->poligon,
             'aktif' => (bool) $geofence->aktif,
         ]) }};
 
@@ -115,12 +128,19 @@
             attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         }).addTo(peta);
 
-        const lingkaran = L.circle([zona.latitude, zona.longitude], {
-            radius: zona.radius_meter,
+        const gayaZona = {
             color: zona.aktif ? '#2563eb' : '#64748b',
             fillColor: zona.aktif ? '#3b82f6' : '#94a3b8',
             fillOpacity: 0.15
-        }).addTo(peta);
+        };
+        const bentukZona = (zona.tipe === 'poligon' && Array.isArray(zona.poligon) && zona.poligon.length >= 3)
+            ? L.polygon(
+                zona.poligon.map(function (t) { return [t.latitude, t.longitude]; }),
+                gayaZona
+            ).addTo(peta)
+            : L.circle([zona.latitude, zona.longitude], Object.assign(
+                { radius: zona.radius_meter || 0 }, gayaZona
+            )).addTo(peta);
 
         function buatLabel() {
             const label = document.createElement('div');
@@ -129,15 +149,17 @@
             label.appendChild(judul);
             label.appendChild(document.createElement('br'));
             label.appendChild(document.createTextNode(
-                'Radius ' + zona.radius_meter.toLocaleString('id-ID') + ' meter'
+                (zona.tipe === 'poligon'
+                    ? 'Poligon ' + (zona.poligon ? zona.poligon.length : 0) + ' titik sudut'
+                    : 'Radius ' + (zona.radius_meter || 0).toLocaleString('id-ID') + ' meter')
                 + (zona.aktif ? '' : ' (nonaktif)')
             ));
             return label;
         }
-        lingkaran.bindPopup(buatLabel());
+        bentukZona.bindPopup(buatLabel());
         L.marker([zona.latitude, zona.longitude]).addTo(peta).bindPopup(buatLabel());
 
-        peta.fitBounds(lingkaran.getBounds(), { padding: [30, 30] });
+        peta.fitBounds(bentukZona.getBounds(), { padding: [30, 30] });
     })();
 </script>
 @endpush

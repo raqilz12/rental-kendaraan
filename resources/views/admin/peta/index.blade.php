@@ -70,6 +70,25 @@
             </div>
         @endif
 
+        @if(($kendaraanMencurigakan ?? collect())->isNotEmpty())
+            <div class="peta-peringatan" role="alert" style="background:#ffedd5;color:#9a3412;">
+                <strong>Peringatan anomali GPS:</strong>
+                {{ $kendaraanMencurigakan->count() }} kendaraan dengan perpindahan
+                GPS tidak wajar pada lokasi terakhirnya.
+                <ul>
+                    @foreach($kendaraanMencurigakan as $kendaraan)
+                        <li>
+                            <a href="{{ route('admin.peta.riwayat', $kendaraan) }}" style="color:#9a3412;">
+                                {{ $kendaraan->nama_kendaraan }} ({{ $kendaraan->nomor_polisi }})
+                            </a>
+                            — {{ $kendaraan->lokasiTerakhir->alasan_anomali ?? 'Perpindahan GPS mencurigakan.' }}
+                            GPS terakhir {{ $kendaraan->lokasiTerakhir->waktu_pelacakan?->format('d/m/Y H:i:s') }}
+                        </li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
         @if($geofenceAktif->isEmpty())
             <div class="peta-catatan">
                 Belum ada zona geofence aktif, jadi status di dalam/di luar area
@@ -87,7 +106,7 @@
                 <div class="peta-daftar">
                     @if($kendaraanBerGps->isEmpty())
                         <div class="empty">
-                            Lokasi kendaraan belum tersedia. Lingkaran pada peta adalah
+                            Lokasi kendaraan belum tersedia. Bentuk biru pada peta adalah
                             zona geofence aktif.
                         </div>
                     @endif
@@ -108,6 +127,19 @@
                                     </span>
                                     {{ $lokasi->geofence?->nama }}
                                     ({{ number_format((float) $lokasi->jarak_dari_pusat_meter, 0) }} meter dari pusat)
+                                @else
+                                    <span class="status">Belum dievaluasi</span>
+                                @endif
+                                <br>
+                                Anomali GPS:
+                                @if($lokasi->status_anomali === 'mencurigakan')
+                                    <span class="status" style="background:#ffedd5;color:#9a3412;">Mencurigakan</span>
+                                    @if($lokasi->kecepatan_tersirat_kmh !== null)
+                                        ({{ number_format((float) $lokasi->kecepatan_tersirat_kmh, 1, ',', '.') }} km/jam tersirat)
+                                    @endif
+                                    <br>{{ $lokasi->alasan_anomali }}
+                                @elseif($lokasi->status_anomali === 'normal')
+                                    <span class="status">Normal</span>
                                 @else
                                     <span class="status">Belum dievaluasi</span>
                                 @endif
@@ -232,6 +264,21 @@
                         ? null
                         : Math.round(data.jarak_dari_pusat_meter).toLocaleString('id-ID') + ' meter'
                 ));
+                wadah.appendChild(barisPopup(
+                    'Anomali GPS',
+                    data.status_anomali === 'mencurigakan'
+                        ? 'Mencurigakan'
+                        : (data.status_anomali === 'normal' ? 'Normal' : 'Belum dievaluasi')
+                ));
+                if (data.status_anomali === 'mencurigakan') {
+                    wadah.appendChild(barisPopup(
+                        'Kecepatan tersirat',
+                        data.kecepatan_tersirat_kmh === null
+                            ? null
+                            : data.kecepatan_tersirat_kmh.toFixed(1) + ' km/jam'
+                    ));
+                    wadah.appendChild(barisPopup('Alasan anomali', data.alasan_anomali));
+                }
                 wadah.appendChild(barisPopup('Pelanggan', data.nama_pelanggan));
                 wadah.appendChild(barisPopup('Penyewaan', data.kode_penyewaan));
                 wadah.appendChild(barisPopup('GPS terakhir', data.waktu_pelacakan));
@@ -255,12 +302,20 @@
             }
 
             const lingkaranZona = zonaGeofence.map(function (zona) {
-                const lingkaran = L.circle([zona.latitude, zona.longitude], {
-                    radius: zona.radius_meter,
+                const gaya = {
                     color: '#2563eb',
                     fillColor: '#3b82f6',
                     fillOpacity: 0.12
-                }).addTo(peta);
+                };
+                const lingkaran = (zona.tipe === 'poligon'
+                        && Array.isArray(zona.poligon) && zona.poligon.length >= 3)
+                    ? L.polygon(
+                        zona.poligon.map(function (t) { return [t.latitude, t.longitude]; }),
+                        gaya
+                    ).addTo(peta)
+                    : L.circle([zona.latitude, zona.longitude], Object.assign(
+                        { radius: zona.radius_meter || 0 }, gaya
+                    )).addTo(peta);
 
                 const label = document.createElement('div');
                 const judul = document.createElement('strong');
@@ -268,7 +323,9 @@
                 label.appendChild(judul);
                 label.appendChild(document.createElement('br'));
                 label.appendChild(document.createTextNode(
-                    'Radius ' + zona.radius_meter.toLocaleString('id-ID') + ' meter'
+                    zona.tipe === 'poligon'
+                        ? 'Poligon ' + (zona.poligon ? zona.poligon.length : 0) + ' titik sudut'
+                        : 'Radius ' + (zona.radius_meter || 0).toLocaleString('id-ID') + ' meter'
                 ));
                 lingkaran.bindPopup(label);
                 lingkaran.bindTooltip(zona.nama);

@@ -42,6 +42,22 @@ class PelacakanGpsController extends Controller
             (float) $validated['longitude'],
         );
 
+        $sekarang = now();
+
+        // Titik terakhir penyewaan yang sama menjadi pembanding
+        // deteksi anomali perpindahan GPS.
+        $titikSebelumnya = PelacakanGps::query()
+            ->where('penyewaan_id', $penyewaan->id)
+            ->orderByDesc('waktu_pelacakan')
+            ->orderByDesc('id')
+            ->first();
+
+        $anomali = $geofencing->deteksiAnomali([
+            'latitude' => $validated['latitude'],
+            'longitude' => $validated['longitude'],
+            'waktu_pelacakan' => $sekarang,
+        ], $titikSebelumnya);
+
         PelacakanGps::create([
             'kendaraan_id' => $penyewaan->kendaraan_id,
             'penyewaan_id' => $penyewaan->id,
@@ -52,7 +68,10 @@ class PelacakanGpsController extends Controller
             'akurasi' => $validated['akurasi'] ?? null,
             'jarak_dari_pusat_meter' => $evaluasi['jarak_dari_pusat_meter'],
             'status_geofence' => $evaluasi['status_geofence'],
-            'waktu_pelacakan' => now(),
+            'kecepatan_tersirat_kmh' => $anomali['kecepatan_tersirat_kmh'],
+            'status_anomali' => $anomali['status_anomali'],
+            'alasan_anomali' => $anomali['alasan_anomali'],
+            'waktu_pelacakan' => $sekarang,
         ]);
 
         $diLuarArea = $evaluasi['status_geofence'] === 'di_luar';
@@ -68,6 +87,12 @@ class PelacakanGpsController extends Controller
             'nama_geofence' => $evaluasi['nama_geofence'],
             'peringatan' => $diLuarArea
                 ? 'Kendaraan berada di luar area yang diizinkan.'
+                : null,
+            'status_anomali' => $anomali['status_anomali'],
+            'kecepatan_tersirat_kmh' => $anomali['kecepatan_tersirat_kmh'],
+            'peringatan_anomali' => $anomali['status_anomali'] === 'mencurigakan'
+                ? 'Perpindahan GPS terdeteksi tidak wajar: '
+                    .$anomali['alasan_anomali']
                 : null,
         ]);
     }

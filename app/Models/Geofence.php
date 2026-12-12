@@ -11,9 +11,11 @@ class Geofence extends Model
 
     protected $fillable = [
         'nama',
+        'tipe',
         'latitude',
         'longitude',
         'radius_meter',
+        'poligon',
         'aktif',
         'keterangan',
     ];
@@ -24,6 +26,7 @@ class Geofence extends Model
             'latitude' => 'decimal:7',
             'longitude' => 'decimal:7',
             'radius_meter' => 'integer',
+            'poligon' => 'array',
             'aktif' => 'boolean',
         ];
     }

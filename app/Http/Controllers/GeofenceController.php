@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Geofence;
 use App\Models\PelacakanGps;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class GeofenceController extends Controller
 {
@@ -111,19 +112,72 @@ class GeofenceController extends Controller
 
     private function validasi(Request $request): array
     {
-        $validated = $request->validate([
+        // Form lama / permintaan tanpa tipe dianggap lingkaran.
+        $tipe = $request->input('tipe', 'lingkaran');
+
+        // Poligon dikirim form sebagai JSON pada input tersembunyi;
+        // terima juga bentuk array agar mudah diuji lewat HTTP.
+        if (is_string($request->input('poligon'))) {
+            $terdecode = json_decode($request->input('poligon'), true);
+            $request->merge(['poligon' => is_array($terdecode) ? $terdecode : null]);
+        }
+
+        $aturan = [
             'nama' => ['required', 'string', 'max:255'],
-            'latitude' => ['required', 'numeric', 'between:-90,90'],
-            'longitude' => ['required', 'numeric', 'between:-180,180'],
-            // Radius dibatasi 100 m s.d. 100 km: di bawah 100 m status
-            // mudah berfluktuasi karena akurasi GPS smartphone, di atas
-            // 100 km zona tidak lagi bermakna sebagai batas area rental.
-            'radius_meter' => ['required', 'integer', 'min:100', 'max:100000'],
+            'tipe' => ['nullable', Rule::in(['lingkaran', 'poligon'])],
+            // Pusat hanya diisi manual untuk lingkaran; untuk poligon
+            // latitude/longitude dihitung server sebagai centroid.
+            'latitude' => [
+                Rule::requiredIf($tipe === 'lingkaran'),
+                'nullable', 'numeric', 'between:-90,90',
+            ],
+            'longitude' => [
+                Rule::requiredIf($tipe === 'lingkaran'),
+                'nullable', 'numeric', 'between:-180,180',
+            ],
+            // Radius dibatasi 100 m s.d. 100 km dan hanya wajib
+            // untuk zona lingkaran.
+            'radius_meter' => [
+                Rule::requiredIf($tipe === 'lingkaran'),
+                'nullable', 'integer', 'min:100', 'max:100000',
+            ],
             'aktif' => ['nullable', 'boolean'],
             'keterangan' => ['nullable', 'string'],
+        ];
+
+        if ($tipe === 'poligon') {
+            $aturan['poligon'] = ['required', 'array', 'min:3'];
+            $aturan['poligon.*.latitude'] = ['required', 'numeric', 'between:-90,90'];
+            $aturan['poligon.*.longitude'] = ['required', 'numeric', 'between:-180,180'];
+        }
+
+        $validated = $request->validate($aturan, [
+            'poligon.min' => 'Poligon geofence minimal terdiri dari 3 titik sudut.',
+            'poligon.required' => 'Gambar poligon geofence pada peta terlebih dahulu.',
         ]);
 
+        $validated['tipe'] = $tipe;
         $validated['aktif'] = $request->boolean('aktif');
+        $validated['keterangan'] = $validated['keterangan'] ?? null;
+
+        if ($tipe === 'poligon') {
+            $titik = collect($validated['poligon'])
+                ->map(fn (array $sudut) => [
+                    'latitude' => round((float) $sudut['latitude'], 7),
+                    'longitude' => round((float) $sudut['longitude'], 7),
+                ])
+                ->values()
+                ->all();
+
+            $validated['poligon'] = $titik;
+            $validated['radius_meter'] = null;
+            // Centroid sederhana (rata-rata titik sudut) sebagai
+            // titik pusat zona untuk tampilan dan pencarian terdekat.
+            $validated['latitude'] = round(collect($titik)->avg('latitude'), 7);
+            $validated['longitude'] = round(collect($titik)->avg('longitude'), 7);
+        } else {
+            $validated['poligon'] = null;
+        }
 
         return $validated;
     }
