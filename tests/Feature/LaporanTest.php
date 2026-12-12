@@ -181,8 +181,10 @@ test('filter tanggal laporan membatasi data dan rentang terbalik ditolak', funct
     dataLaporanDesember();
     $admin = penggunaLaporan('admin');
 
-    // Periode November hanya memuat pembayaran berhasil 500.000,
-    // penyewaan Desember tidak tampil.
+    // Periode November hanya memuat pembayaran berhasil 500.000.
+    // Tabel penyewaan periode kosong; kode SW-LAPORAN-1 tetap tampil
+    // sebagai referensi pada tabel pembayaran November, jadi yang
+    // diperiksa adalah pesan kosong dan kode pembayarannya.
     $this->actingAs($admin)
         ->get(route('admin.laporan.index', [
             'tanggal_mulai' => '2026-11-01',
@@ -190,7 +192,9 @@ test('filter tanggal laporan membatasi data dan rentang terbalik ditolak', funct
         ]))
         ->assertOk()
         ->assertSee('Rp 500.000')
-        ->assertDontSee('SW-LAPORAN-1');
+        ->assertSee('BYR-LAPORAN-LALU')
+        ->assertSee('Tidak ada penyewaan pada periode dan filter ini.')
+        ->assertDontSee('BYR-LAPORAN-1');
 
     $this->actingAs($admin)
         ->get(route('admin.laporan.index', [
