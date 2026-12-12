@@ -14,6 +14,8 @@ test('new users can register', function () {
         'password_confirmation' => 'password',
     ]);
 
+    // Registrasi publik selalu menjadi customer, jadi diarahkan
+    // ke dashboard customer.
     $this->assertAuthenticated();
-    $response->assertRedirect(route('dashboard', absolute: false));
+    $response->assertRedirect(route('customer.dashboard', absolute: false));
 });

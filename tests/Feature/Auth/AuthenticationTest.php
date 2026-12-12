@@ -9,6 +9,8 @@ test('login screen can be rendered', function () {
 });
 
 test('users can authenticate using the login screen', function () {
+    // User factory bawaan berperan petugas, jadi setelah login
+    // diarahkan ke dashboard petugas sesuai role-nya.
     $user = User::factory()->create();
 
     $response = $this->post('/login', [
@@ -17,7 +19,7 @@ test('users can authenticate using the login screen', function () {
     ]);
 
     $this->assertAuthenticated();
-    $response->assertRedirect(route('dashboard', absolute: false));
+    $response->assertRedirect(route('petugas.dashboard', absolute: false));
 });
 
 test('users can not authenticate with invalid password', function () {
