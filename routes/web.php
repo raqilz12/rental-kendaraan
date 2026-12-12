@@ -5,12 +5,14 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DokumentasiKendaraanController;
 use App\Http\Controllers\GeofenceController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\LaporanController;
 use App\Http\Controllers\KendaraanController;
 use App\Http\Controllers\PelangganController;
 use App\Http\Controllers\PetaPelacakanController;
 use App\Http\Controllers\PembayaranController;
 use App\Http\Controllers\PengembalianController;
 use App\Http\Controllers\PenyewaanController;
+use App\Http\Controllers\PetugasController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\CustomerController;
@@ -57,6 +59,16 @@ Route::middleware(['auth', 'role:admin'])
             ->name('geofence.toggle-aktif');
         Route::resource('geofence', GeofenceController::class)
             ->except(['index', 'show']);
+
+        // Laporan dan ekspor CSV khusus admin.
+        Route::get('laporan', [LaporanController::class, 'index'])->name('laporan.index');
+        Route::get('laporan/ekspor/{jenis}', [LaporanController::class, 'ekspor'])->name('laporan.ekspor');
+
+        // Manajemen akun petugas khusus admin. Nama parameter
+        // dipaksa {petugas} agar tidak diubah singularisasi
+        // bawaan Laravel (Bahasa Inggris).
+        Route::resource('petugas', PetugasController::class)
+            ->parameters(['petugas' => 'petugas']);
 
         // Hapus dokumentasi kondisi hanya admin.
         Route::delete('dokumentasi/{dokumentasi}', [DokumentasiKendaraanController::class, 'destroy'])
@@ -129,6 +141,9 @@ Route::middleware(['auth', 'role:customer'])
 
         Route::get('/dashboard', [CustomerController::class, 'dashboard'])
             ->name('dashboard');
+
+        Route::get('/kendaraan/{kendaraan}', [CustomerController::class, 'kendaraanShow'])
+            ->name('kendaraan.show');
 
         Route::get('/kendaraan/{kendaraan}/pesan', [
             CustomerPenyewaanController::class,

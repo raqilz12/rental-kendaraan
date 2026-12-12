@@ -158,6 +158,16 @@
             Geofencing
         </a>
 
+        <a href="{{ route('admin.laporan.index') }}"
+           @class(['active' => $menu === 'laporan'])>
+            Laporan
+        </a>
+
+        <a href="{{ route('admin.petugas.index') }}"
+           @class(['active' => $menu === 'petugas'])>
+            Data Petugas
+        </a>
+
     @elseif(Auth::user()->role === 'petugas')
 
         <div class="menu-title">MENU PETUGAS</div>

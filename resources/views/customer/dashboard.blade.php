@@ -148,9 +148,9 @@
         /* SUMMARY */
         .summary {
             display: grid;
-            grid-template-columns: repeat(3, 1fr);
+            grid-template-columns: repeat(4, 1fr);
             gap: 18px;
-            margin-bottom: 38px;
+            margin-bottom: 28px;
         }
 
         .summary-card {
@@ -491,6 +491,27 @@
                 height: 220px;
             }
         }
+
+        .panel { background:white; border:1px solid #e8edf4; border-radius:14px; padding:24px; margin-bottom:28px; box-shadow:0 4px 15px rgba(0,0,0,.04); }
+        .panel h2 { font-size:20px; color:#142b4a; margin-bottom:16px; }
+        .grid-info { display:grid; grid-template-columns:repeat(2,1fr); gap:12px 24px; font-size:14px; }
+        .grid-info dt { color:#64748b; }
+        .grid-info dd { font-weight:600; color:#1e293b; }
+        .badge { display:inline-block; padding:5px 11px; border-radius:20px; font-size:12px; font-weight:bold; background:#e2e8f0; color:#334155; }
+        .badge.tersedia,.badge.selesai,.badge.lunas { background:#dcfce7; color:#166534; }
+        .badge.disewa,.badge.berlangsung,.badge.dikonfirmasi { background:#dbeafe; color:#1e40af; }
+        .badge.menunggu { background:#fef3c7; color:#92400e; }
+        .badge.dibatalkan { background:#fee2e2; color:#991b1b; }
+        .availability.disewa { background:#dbeafe; color:#1e40af; }
+        .btn-detail { display:block; width:100%; margin-top:10px; padding:11px; background:white; color:#2563eb; border:1px solid #2563eb; text-align:center; text-decoration:none; border-radius:7px; font-size:14px; font-weight:bold; }
+        .btn-detail:hover { background:#eff6ff; }
+        .table-wrap { overflow-x:auto; }
+        table.riwayat { width:100%; border-collapse:collapse; font-size:14px; min-width:640px; }
+        table.riwayat th, table.riwayat td { padding:11px 10px; border-bottom:1px solid #e2e8f0; text-align:left; }
+        table.riwayat th { color:#475569; background:#f8fafc; }
+        .peringatan { background:#fffbeb; border:1px solid #fde68a; color:#92400e; border-radius:10px; padding:14px 16px; font-size:14px; line-height:1.6; }
+        .catatan-kecil { color:#64748b; font-size:13px; line-height:1.6; margin-top:10px; }
+        @media (max-width:700px){ .grid-info{grid-template-columns:1fr;} }
     </style>
 </head>
 
@@ -556,43 +577,126 @@
 
         </section>
 
-        <!-- SUMMARY -->
+        @if(session('success'))
+            <p class="peringatan" style="background:#dcfce7;border-color:#86efac;color:#166534;margin-bottom:20px;">{{ session('success') }}</p>
+        @endif
+        @if(session('error'))
+            <p class="peringatan" style="background:#fee2e2;border-color:#fca5a5;color:#991b1b;margin-bottom:20px;">{{ session('error') }}</p>
+        @endif
+
+        <!-- RINGKASAN PENYEWAAN SAYA -->
         <section class="summary">
-
-            <div class="summary-card">
-
-                <div class="summary-icon">🚗</div>
-
-                <div>
-                    <p>Total Kendaraan Tersedia</p>
-                    <h3>{{ $kendaraans->count() }}</h3>
-                </div>
-
-            </div>
-
-            <div class="summary-card">
-
-                <div class="summary-icon">🛡️</div>
-
-                <div>
-                    <p>Layanan Rental</p>
-                    <h3>RENTALKU</h3>
-                </div>
-
-            </div>
-
-            <div class="summary-card">
-
-                <div class="summary-icon">📍</div>
-
-                <div>
-                    <p>Status Layanan</p>
-                    <h3>Online</h3>
-                </div>
-
-            </div>
-
+            <div class="summary-card"><div class="summary-icon">⏳</div><div><p>Menunggu Konfirmasi</p><h3>{{ $ringkasan['menunggu'] }}</h3></div></div>
+            <div class="summary-card"><div class="summary-icon">✅</div><div><p>Dikonfirmasi</p><h3>{{ $ringkasan['dikonfirmasi'] }}</h3></div></div>
+            <div class="summary-card"><div class="summary-icon">🚗</div><div><p>Sedang Berlangsung</p><h3>{{ $ringkasan['berlangsung'] }}</h3></div></div>
+            <div class="summary-card"><div class="summary-icon">🏁</div><div><p>Selesai</p><h3>{{ $ringkasan['selesai'] }}</h3></div></div>
         </section>
+
+        <!-- INFO AKUN -->
+        <section class="panel">
+            <h2>Informasi Akun</h2>
+            <dl class="grid-info">
+                <div><dt>Nama akun</dt><dd>{{ $user->name }}</dd></div>
+                <div><dt>Email akun</dt><dd>{{ $user->email }}</dd></div>
+                @if($pelanggan)
+                    <div><dt>Nama pelanggan</dt><dd>{{ $pelanggan->nama_lengkap }}</dd></div>
+                    <div><dt>Kode pelanggan</dt><dd>{{ $pelanggan->kode_pelanggan }}</dd></div>
+                    <div><dt>Nomor HP</dt><dd>{{ $pelanggan->nomor_hp ?? '-' }}</dd></div>
+                    <div><dt>Status pelanggan</dt><dd>{{ ucfirst($pelanggan->status) }}</dd></div>
+                @endif
+            </dl>
+            @unless($pelanggan)
+                <p class="peringatan" style="margin-top:16px;">Profil pelanggan belum terhubung ke akun ini, sehingga data penyewaan belum dapat ditampilkan dan pemesanan belum dapat dilakukan. Silakan hubungi petugas RENTALKU untuk melengkapi profil pelanggan.</p>
+            @endunless
+        </section>
+
+        @if($pelanggan)
+        <!-- PENYEWAAN AKTIF / TERDEKAT -->
+        <section class="panel">
+            <h2>Penyewaan Aktif / Terdekat</h2>
+            @if($penyewaanAktif)
+                <dl class="grid-info">
+                    <div><dt>Kode penyewaan</dt><dd>{{ $penyewaanAktif->kode_penyewaan }}</dd></div>
+                    <div><dt>Kendaraan</dt><dd>{{ $penyewaanAktif->kendaraan->nama_kendaraan }} ({{ $penyewaanAktif->kendaraan->merek }})</dd></div>
+                    <div><dt>Tanggal sewa</dt><dd>{{ $penyewaanAktif->tanggal_sewa->format('d/m/Y') }} s.d. {{ $penyewaanAktif->tanggal_rencana_kembali->format('d/m/Y') }}</dd></div>
+                    <div><dt>Status penyewaan</dt><dd><span class="badge {{ $penyewaanAktif->status }}">{{ ucfirst($penyewaanAktif->status) }}</span></dd></div>
+                    <div><dt>Total biaya</dt><dd>Rp {{ number_format($penyewaanAktif->total_biaya, 0, ',', '.') }}</dd></div>
+                    <div><dt>Sudah dibayar (berhasil)</dt><dd>Rp {{ number_format($penyewaanAktif->terbayar, 0, ',', '.') }}</dd></div>
+                    <div><dt>Sisa tagihan</dt><dd>Rp {{ number_format($penyewaanAktif->sisa_tagihan, 0, ',', '.') }}</dd></div>
+                    <div><dt>Status pembayaran</dt><dd>{{ $penyewaanAktif->status_pembayaran_ringkas }}</dd></div>
+                </dl>
+                @if($penyewaanAktif->sisa_tagihan > 0)
+                    <a href="{{ route('customer.penyewaan.riwayat') }}" class="btn-pesan" style="max-width:340px;">Bayar / Unggah Bukti Pembayaran</a>
+                    <p class="catatan-kecil">Pembayaran QRIS diverifikasi manual oleh admin; mengunggah bukti belum berarti pembayaran berhasil.</p>
+                @endif
+                @if($penyewaanAktif->status === 'berlangsung')
+                    <p class="catatan-kecil">
+                        GPS terakhir:
+                        @if($gpsTerakhir)
+                            {{ $gpsTerakhir->waktu_pelacakan->format('d/m/Y H:i') }}
+                            ({{ $gpsTerakhir->latitude }}, {{ $gpsTerakhir->longitude }})
+                            @if($gpsTerakhir->status_geofence === 'di_dalam')
+                                — <strong>Di dalam area</strong>{{ $gpsTerakhir->geofence ? ' '.$gpsTerakhir->geofence->nama : '' }}
+                            @elseif($gpsTerakhir->status_geofence === 'di_luar')
+                                — <strong>Di luar area</strong>{{ $gpsTerakhir->geofence ? ' '.$gpsTerakhir->geofence->nama : '' }}
+                            @else
+                                — status geofence belum dievaluasi
+                            @endif
+                        @else
+                            belum ada data GPS terkirim untuk penyewaan ini.
+                        @endif
+                        Lokasi berasal dari GPS smartphone Anda selama penyewaan berlangsung.
+                    </p>
+                @endif
+            @else
+                <p class="catatan-kecil">Belum ada penyewaan aktif atau terdekat. Silakan pilih kendaraan pada katalog di bawah.</p>
+            @endif
+        </section>
+
+        <!-- PENGEMBALIAN TERAKHIR + RIWAYAT SINGKAT -->
+        <section class="panel">
+            <h2>Pengembalian Terakhir</h2>
+            @if($pengembalianTerakhir)
+                <dl class="grid-info">
+                    <div><dt>Kendaraan</dt><dd>{{ $pengembalianTerakhir->penyewaan->kendaraan->nama_kendaraan }}</dd></div>
+                    <div><dt>Tanggal pengembalian</dt><dd>{{ $pengembalianTerakhir->tanggal_pengembalian->format('d/m/Y H:i') }}</dd></div>
+                    <div><dt>Keterlambatan</dt><dd>{{ $pengembalianTerakhir->keterlambatan_hari }} hari</dd></div>
+                    <div><dt>Denda keterlambatan</dt><dd>Rp {{ number_format($pengembalianTerakhir->denda_keterlambatan, 0, ',', '.') }}</dd></div>
+                    <div><dt>Biaya kerusakan</dt><dd>Rp {{ number_format($pengembalianTerakhir->biaya_kerusakan, 0, ',', '.') }}</dd></div>
+                    <div><dt>Kondisi sesudah</dt><dd>{{ $pengembalianTerakhir->kondisi_sesudah ?? '-' }}</dd></div>
+                </dl>
+            @else
+                <p class="catatan-kecil">Belum ada data pengembalian.</p>
+            @endif
+        </section>
+
+        <section class="panel">
+            <h2>Riwayat Penyewaan Terakhir</h2>
+            @if($riwayatTerakhir->isNotEmpty())
+                <div class="table-wrap">
+                <table class="riwayat">
+                    <thead><tr><th>Kode</th><th>Kendaraan</th><th>Tanggal</th><th>Status</th><th>Total</th><th>Sisa Tagihan</th><th>Pembayaran</th></tr></thead>
+                    <tbody>
+                    @foreach($riwayatTerakhir as $item)
+                        <tr>
+                            <td>{{ $item->kode_penyewaan }}</td>
+                            <td>{{ $item->kendaraan->nama_kendaraan }}</td>
+                            <td>{{ $item->tanggal_sewa->format('d/m/Y') }} s.d. {{ $item->tanggal_rencana_kembali->format('d/m/Y') }}</td>
+                            <td><span class="badge {{ $item->status }}">{{ ucfirst($item->status) }}</span></td>
+                            <td>Rp {{ number_format($item->total_biaya, 0, ',', '.') }}</td>
+                            <td>Rp {{ number_format($item->sisa_tagihan, 0, ',', '.') }}</td>
+                            <td>{{ $item->status_pembayaran_ringkas }}</td>
+                        </tr>
+                    @endforeach
+                    </tbody>
+                </table>
+                </div>
+                <p class="catatan-kecil"><a href="{{ route('customer.penyewaan.riwayat') }}">Lihat riwayat lengkap, QRIS, dan unggah bukti pembayaran</a></p>
+            @else
+                <p class="catatan-kecil">Belum ada riwayat penyewaan.</p>
+            @endif
+        </section>
+        @endif
 
         <!-- KATALOG KENDARAAN -->
         <section>
@@ -600,9 +704,9 @@
             <div class="section-header">
 
                 <div>
-                    <h2>Kendaraan Tersedia</h2>
+                    <h2>Katalog Kendaraan</h2>
                     <p>
-                        Temukan kendaraan yang cocok untuk perjalananmu.
+                        Kendaraan tersedia dan yang sedang disewa. Kendaraan yang sedang disewa tetap dapat dipesan untuk tanggal lain yang tidak bertabrakan.
                     </p>
                 </div>
 
@@ -636,8 +740,8 @@
                                     </div>
                                 @endif
 
-                                <span class="availability">
-                                    ● Tersedia
+                                <span class="availability {{ $kendaraan->status }}">
+                                    ● {{ $kendaraan->status === 'disewa' ? 'Sedang Disewa' : 'Tersedia' }}
                                 </span>
 
                             </div>
@@ -696,6 +800,13 @@
                                     </div>
 
                                     <a
+                                        href="{{ route('customer.kendaraan.show', $kendaraan->id) }}"
+                                        class="btn-detail"
+                                    >
+                                        Lihat Detail
+                                    </a>
+
+                                    <a
                                         href="{{ route('customer.penyewaan.create', $kendaraan->id) }}"
                                         class="btn-pesan"
                                     >
@@ -718,10 +829,10 @@
 
                     <div class="empty-icon">🚗</div>
 
-                    <h3>Belum Ada Kendaraan Tersedia</h3>
+                    <h3>Belum Ada Kendaraan</h3>
 
                     <p>
-                        Saat ini belum ada kendaraan yang tersedia.
+                        Saat ini belum ada kendaraan yang dapat ditampilkan.
                         Silakan kembali lagi nanti.
                     </p>
 
