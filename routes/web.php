@@ -171,6 +171,11 @@ Route::middleware(['auth', 'role:customer'])
             'riwayat'
         ])->name('penyewaan.riwayat');
 
+        Route::post('/penyewaan/{penyewaan}/bayar', [
+            CustomerPenyewaanController::class,
+            'bayar'
+        ])->name('penyewaan.bayar');
+
         Route::post('/pembayaran/{pembayaran}/bukti', [
             CustomerPenyewaanController::class,
             'unggahBukti'

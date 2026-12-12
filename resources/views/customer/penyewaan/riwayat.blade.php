@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Riwayat Penyewaan | RENTALKU</title>
+    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
 
     <style>
         * {
@@ -138,7 +139,7 @@
         table {
             width: 100%;
             border-collapse: collapse;
-            min-width: 850px;
+            min-width: 980px;
         }
 
         th {
@@ -299,7 +300,8 @@
             margin-bottom: 9px;
         }
 
-        .upload-form input[type="file"] {
+        .upload-form input[type="file"],
+        .upload-form input[type="number"] {
             width: 100%;
             padding: 10px;
             border: 1px solid #cbd5e1;
@@ -456,11 +458,20 @@
                             <th>Durasi</th>
                             <th>Total Biaya</th>
                             <th>Status</th>
+                            <th>Pembayaran</th>
                         </tr>
                     </thead>
 
                     <tbody>
                         @foreach($penyewaan as $index => $item)
+                            @php
+                                $terbayarBerhasil = $item->pembayaran->where('status_pembayaran', 'berhasil')->sum('jumlah_bayar');
+                                $tercatat = $item->pembayaran->whereIn('status_pembayaran', ['berhasil', 'menunggu', 'menunggu_verifikasi'])->sum('jumlah_bayar');
+                                $sisaTagihan = max(0, $item->total_biaya - $terbayarBerhasil);
+                                $sisaDapatDicatat = max(0, $item->total_biaya - $tercatat);
+                                $lunas = $terbayarBerhasil >= $item->total_biaya;
+                                $adaMenungguVerifikasi = $item->pembayaran->contains('status_pembayaran', 'menunggu_verifikasi');
+                            @endphp
 
                             <tr>
                                 <td>{{ $penyewaan->firstItem() + $index }}</td>
@@ -494,12 +505,24 @@
                                         {{ ucfirst($item->status) }}
                                     </span>
                                 </td>
+
+                                <td>
+                                    @if($lunas)
+                                        <span class="status berhasil">Lunas</span>
+                                    @elseif($adaMenungguVerifikasi)
+                                        <span class="status menunggu_verifikasi">Menunggu Verifikasi</span>
+                                    @elseif($item->status === 'dikonfirmasi')
+                                        <span class="status menunggu">Belum Lunas</span>
+                                    @else
+                                        <span class="status menunggu">Belum Bayar</span>
+                                    @endif
+                                </td>
                             </tr>
 
 
                             @if($item->status === 'berlangsung')
                                 <tr>
-                                    <td colspan="8">
+                                    <td colspan="9">
                                         <div style="padding:20px;background:#eff6ff;border-bottom:1px solid #dbeafe;">
                                             <h3 style="color:#142b4a;margin-bottom:8px;">
                                                 Pelacakan GPS Kendaraan
@@ -532,14 +555,131 @@
                             @endif
 
 
-                            @if($item->pembayaran->count() > 0)
+                            <tr class="payment-row">
+                                <td colspan="9">
 
-                                <tr class="payment-row">
-                                    <td colspan="8">
+                                    <div class="payment-section">
 
-                                        <div class="payment-section">
+                                        <h3>Pembayaran</h3>
 
-                                            <h3>Informasi Pembayaran</h3>
+                                        <div class="payment-info">
+                                            <div>
+                                                <small>Total Biaya</small>
+                                                <strong>Rp {{ number_format($item->total_biaya, 0, ',', '.') }}</strong>
+                                            </div>
+                                            <div>
+                                                <small>Sudah Terbayar (Terverifikasi)</small>
+                                                <strong>Rp {{ number_format($terbayarBerhasil, 0, ',', '.') }}</strong>
+                                            </div>
+                                            <div>
+                                                <small>Sisa Tagihan</small>
+                                                <strong>Rp {{ number_format($sisaTagihan, 0, ',', '.') }}</strong>
+                                            </div>
+                                            <div>
+                                                <small>Status Pembayaran</small>
+                                                @if($lunas)
+                                                    <span class="status berhasil">Lunas</span>
+                                                @elseif($adaMenungguVerifikasi)
+                                                    <span class="status menunggu_verifikasi">Menunggu Verifikasi</span>
+                                                @else
+                                                    <span class="status menunggu">Belum Lunas</span>
+                                                @endif
+                                            </div>
+                                        </div>
+
+                                        @if($item->status === 'menunggu')
+                                            <p class="hint">
+                                                Pemesanan Anda sedang menunggu konfirmasi admin.
+                                                Pembayaran dapat dilakukan setelah penyewaan dikonfirmasi.
+                                            </p>
+                                        @elseif($item->status === 'dibatalkan')
+                                            <p class="hint">Penyewaan ini dibatalkan, tidak ada pembayaran yang perlu dilakukan.</p>
+                                        @elseif($lunas)
+                                            <p class="qris-active">Pembayaran lunas dan sudah terverifikasi. Terima kasih.</p>
+                                        @elseif($item->status === 'dikonfirmasi' && $sisaDapatDicatat > 0)
+                                            <div class="payment-card">
+                                                <h4 style="color:#142b4a;margin-bottom:10px;">Bayar Sekarang via QRIS</h4>
+
+                                                @if($pengaturanQris->gambar_qris)
+                                                    <div class="qris-container">
+                                                        <h4>Pindai QRIS {{ $pengaturanQris->nama_merchant }} untuk Membayar</h4>
+                                                        <p>
+                                                            Pindai QRIS di bawah ini dengan aplikasi pembayaran apa pun
+                                                            yang mendukung QRIS, bayar sesuai nominal, lalu unggah
+                                                            bukti pembayarannya pada form di bawah.
+                                                        </p>
+                                                        <div style="margin-top:15px;">
+                                                            <img
+                                                                src="{{ asset('storage/' . $pengaturanQris->gambar_qris) }}"
+                                                                alt="QRIS {{ $pengaturanQris->nama_merchant }}"
+                                                                class="qris-image">
+                                                        </div>
+                                                        <p style="margin-top:15px;font-weight:bold;color:#142b4a;">
+                                                            Sisa tagihan: Rp {{ number_format($sisaTagihan, 0, ',', '.') }}
+                                                        </p>
+                                                        @if($pengaturanQris->keterangan)
+                                                            <p class="hint" style="margin-top:10px;">{{ $pengaturanQris->keterangan }}</p>
+                                                        @endif
+                                                    </div>
+                                                @else
+                                                    <p class="alert-error">
+                                                        QRIS merchant belum diatur oleh admin. Silakan hubungi admin
+                                                        melalui WhatsApp
+                                                        <a href="https://wa.me/6282210818086" target="_blank" rel="noopener">0822-1081-8086</a>
+                                                        untuk menyelesaikan pembayaran.
+                                                    </p>
+                                                @endif
+
+                                                <form
+                                                    class="upload-form"
+                                                    action="{{ route('customer.penyewaan.bayar', $item) }}"
+                                                    method="POST"
+                                                    enctype="multipart/form-data">
+                                                    @csrf
+
+                                                    <label for="jumlah_bayar_{{ $item->id }}">Jumlah Bayar (Rp)</label>
+                                                    <input
+                                                        type="number"
+                                                        id="jumlah_bayar_{{ $item->id }}"
+                                                        name="jumlah_bayar"
+                                                        value="{{ old('jumlah_bayar', (int) $sisaDapatDicatat) }}"
+                                                        min="1"
+                                                        max="{{ (int) $sisaDapatDicatat }}"
+                                                        step="1"
+                                                        required>
+                                                    <p class="hint" style="margin-bottom:12px;">
+                                                        Boleh dibayar sebagian (DP). Maksimal yang dapat dicatat saat ini
+                                                        Rp {{ number_format($sisaDapatDicatat, 0, ',', '.') }}.
+                                                    </p>
+
+                                                    <label for="bukti_pembayaran_{{ $item->id }}">Unggah Bukti Pembayaran</label>
+                                                    <input
+                                                        type="file"
+                                                        id="bukti_pembayaran_{{ $item->id }}"
+                                                        name="bukti_pembayaran"
+                                                        accept=".jpg,.jpeg,.png,.webp,.pdf"
+                                                        required>
+
+                                                    <button type="submit" class="btn-primary">
+                                                        Kirim Bukti Pembayaran
+                                                    </button>
+
+                                                    <p class="hint">
+                                                        Format JPG, PNG, WEBP, atau PDF. Maksimal 2 MB.
+                                                        Setelah terkirim, status pembayaran menjadi Menunggu Verifikasi
+                                                        sampai admin memverifikasinya secara manual melalui aplikasi merchant.
+                                                    </p>
+                                                </form>
+                                            </div>
+                                        @elseif($item->status === 'dikonfirmasi')
+                                            <p class="hint">
+                                                Seluruh sisa tagihan sudah tercatat dan sedang menunggu
+                                                pembayaran/verifikasi. Lihat rincian pembayaran di bawah.
+                                            </p>
+                                        @endif
+
+                                        @if($item->pembayaran->count() > 0)
+                                            <h3 style="margin-top:20px;">Riwayat Pembayaran</h3>
 
                                             @foreach($item->pembayaran as $bayar)
 
@@ -705,13 +845,12 @@
                                                 </div>
 
                                             @endforeach
+                                        @endif
 
-                                        </div>
+                                    </div>
 
-                                    </td>
-                                </tr>
-
-                            @endif
+                                </td>
+                            </tr>
 
                         @endforeach
                     </tbody>
@@ -838,9 +977,5 @@ document.querySelectorAll('.gps-start').forEach(button => {
     });
 });
 </script>
-</body>
-</html>
-
-
 </body>
 </html>

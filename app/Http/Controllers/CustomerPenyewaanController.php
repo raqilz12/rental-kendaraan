@@ -6,13 +6,17 @@ use App\Models\Kendaraan;
 use App\Models\Penyewaan;
 use App\Models\Pembayaran;
 use App\Models\PengaturanQris;
+use App\Services\PembayaranLayanan;
 use App\Services\PenyewaanLayanan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
 class CustomerPenyewaanController extends Controller
 {
-    public function __construct(private PenyewaanLayanan $layanan) {}
+    public function __construct(
+        private PenyewaanLayanan $layanan,
+        private PembayaranLayanan $pembayaranLayanan,
+    ) {}
 
     // Menampilkan form pemesanan
     public function create(Kendaraan $kendaraan)
@@ -108,6 +112,58 @@ class CustomerPenyewaanController extends Controller
             'customer.penyewaan.riwayat',
             compact('penyewaan', 'pengaturanQris')
         );
+    }
+
+    // Customer membuat pembayaran QRIS sendiri untuk penyewaan yang
+    // sudah dikonfirmasi, tanpa menunggu admin membuat record
+    // pembayaran terlebih dahulu.
+    public function bayar(Request $request, Penyewaan $penyewaan)
+    {
+        $pelanggan = $request->user()->pelanggan;
+
+        if (!$pelanggan) {
+            abort(404, 'Profil pelanggan tidak ditemukan.');
+        }
+
+        if ($penyewaan->pelanggan_id != $pelanggan->id) {
+            abort(404);
+        }
+
+        if ($penyewaan->status !== 'dikonfirmasi') {
+            return back()->with(
+                'error',
+                'Pembayaran hanya dapat dilakukan setelah penyewaan dikonfirmasi admin.'
+            );
+        }
+
+        $validated = $request->validate([
+            'jumlah_bayar' => ['required', 'numeric', 'gt:0'],
+            'bukti_pembayaran' => [
+                'required',
+                'file',
+                'mimes:jpg,jpeg,png,webp,pdf',
+                'max:2048',
+            ],
+        ]);
+
+        // PembayaranLayanan::catat memakai transaksi + lockForUpdate
+        // pada penyewaan, memeriksa sisa yang dapat dicatat
+        // (total - berhasil - menunggu - menunggu_verifikasi),
+        // membuat kode BYR-xxxxx, dan karena metode QRIS membawa
+        // bukti, statusnya menunggu_verifikasi (bukan berhasil).
+        $this->pembayaranLayanan->catat([
+            'penyewaan_id' => $penyewaan->id,
+            'tanggal_pembayaran' => now()->toDateString(),
+            'jumlah_bayar' => $validated['jumlah_bayar'],
+            'metode_pembayaran' => 'qris',
+        ], $validated['bukti_pembayaran']);
+
+        return redirect()
+            ->route('customer.penyewaan.riwayat')
+            ->with(
+                'success',
+                'Bukti pembayaran berhasil dikirim. Status pembayaran Menunggu Verifikasi, silakan tunggu verifikasi admin.'
+            );
     }
 
     // Customer mengunggah bukti pembayaran QRIS
