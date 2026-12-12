@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\CustomerPenyewaanController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DokumentasiKendaraanController;
@@ -77,6 +78,12 @@ Route::middleware(['auth', 'role:admin'])
         // bawaan Laravel (Bahasa Inggris).
         Route::resource('petugas', PetugasController::class)
             ->parameters(['petugas' => 'petugas']);
+
+        // Audit log khusus admin, hanya dibaca.
+        Route::get('audit-log', [AuditLogController::class, 'index'])
+            ->name('audit-log.index');
+        Route::get('audit-log/{auditLog}', [AuditLogController::class, 'show'])
+            ->name('audit-log.show');
 
         // Hapus dokumentasi kondisi hanya admin.
         Route::delete('dokumentasi/{dokumentasi}', [DokumentasiKendaraanController::class, 'destroy'])

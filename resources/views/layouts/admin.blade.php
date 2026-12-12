@@ -61,6 +61,9 @@
         .disewa, .berlangsung, .dikonfirmasi { background: #dbeafe; color: #1e40af; }
         .perawatan, .menunggu { background: #fef3c7; color: #92400e; }
         .menunggu_verifikasi { background: #ffedd5; color: #9a3412; }
+        .dibuat { background: #dcfce7; color: #166534; }
+        .diperbarui { background: #dbeafe; color: #1e40af; }
+        .dihapus { background: #fee2e2; color: #991b1b; }
         .nonaktif, .dibatalkan, .ditolak, .di_luar { background: #fee2e2; color: #991b1b; }
         .action { display: flex; align-items: center; gap: 12px; }
         .edit { color: #2563eb; text-decoration: none; }
@@ -174,6 +177,11 @@
         <a href="{{ route('admin.petugas.index') }}"
            @class(['active' => $menu === 'petugas'])>
             Data Petugas
+        </a>
+
+        <a href="{{ route('admin.audit-log.index') }}"
+           @class(['active' => $menu === 'audit-log'])>
+            Audit Log
         </a>
 
     @elseif(Auth::user()->role === 'petugas')

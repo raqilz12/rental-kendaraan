@@ -2,6 +2,16 @@
 
 namespace App\Providers;
 
+use App\Models\DokumentasiKendaraan;
+use App\Models\Geofence;
+use App\Models\Kendaraan;
+use App\Models\Pelanggan;
+use App\Models\Pembayaran;
+use App\Models\PengaturanQris;
+use App\Models\Pengembalian;
+use App\Models\Penyewaan;
+use App\Models\User;
+use App\Observers\AuditLogObserver;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\ServiceProvider;
 
@@ -21,5 +31,22 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Paginator::defaultView('pagination.rentalku');
+
+        // Audit log untuk model operasional. PelacakanGps sengaja
+        // tidak diobservasi karena titik GPS masuk sangat sering
+        // dan akan membanjiri audit log.
+        foreach ([
+            Penyewaan::class,
+            Pembayaran::class,
+            Pengembalian::class,
+            Kendaraan::class,
+            Pelanggan::class,
+            Geofence::class,
+            DokumentasiKendaraan::class,
+            PengaturanQris::class,
+            User::class,
+        ] as $model) {
+            $model::observe(AuditLogObserver::class);
+        }
     }
 }
