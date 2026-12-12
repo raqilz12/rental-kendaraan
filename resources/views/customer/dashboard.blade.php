@@ -1,0 +1,744 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>RENTALKU | Rental Kendaraan</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, Helvetica, sans-serif;
+        }
+
+        body {
+            background: #f4f7fb;
+            color: #1e293b;
+        }
+
+        /* NAVBAR */
+        .navbar {
+            width: 100%;
+            background: #142b4a;
+            color: white;
+            padding: 18px 6%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 3px 12px rgba(0,0,0,.08);
+        }
+
+        .logo {
+            font-size: 25px;
+            font-weight: bold;
+            letter-spacing: .5px;
+            white-space: nowrap;
+        }
+
+        .logo span {
+            color: #60a5fa;
+        }
+
+        .nav-right {
+            display: flex;
+            align-items: center;
+            gap: 22px;
+        }
+
+        .nav-link {
+            color: #e2e8f0;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 600;
+            transition: .2s;
+        }
+
+        .nav-link:hover,
+        .nav-link.active {
+            color: #60a5fa;
+        }
+
+        .user-info {
+            font-size: 14px;
+            color: #e2e8f0;
+            white-space: nowrap;
+        }
+
+        .user-info strong {
+            color: white;
+        }
+
+        .logout {
+            background: #dc2626;
+            color: white;
+            padding: 10px 19px;
+            border: none;
+            border-radius: 7px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: bold;
+            transition: .2s;
+        }
+
+        .logout:hover {
+            background: #b91c1c;
+        }
+
+        /* CONTAINER */
+        .container {
+            max-width: 1250px;
+            margin: auto;
+            padding: 35px 30px;
+        }
+
+        /* HERO */
+        .hero {
+            background: linear-gradient(120deg, #1e40af, #3b82f6);
+            color: white;
+            padding: 48px;
+            border-radius: 17px;
+            margin-bottom: 28px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero::after {
+            content: "🚘";
+            position: absolute;
+            right: 55px;
+            bottom: 5px;
+            font-size: 115px;
+            opacity: .15;
+        }
+
+        .hero-content {
+            position: relative;
+            z-index: 1;
+            max-width: 650px;
+        }
+
+        .hero-label {
+            display: inline-block;
+            background: rgba(255,255,255,.18);
+            padding: 7px 13px;
+            border-radius: 20px;
+            font-size: 12px;
+            margin-bottom: 17px;
+        }
+
+        .hero h1 {
+            font-size: 32px;
+            margin-bottom: 13px;
+            line-height: 1.3;
+        }
+
+        .hero p {
+            font-size: 15px;
+            line-height: 1.7;
+            color: #eff6ff;
+        }
+
+        /* SUMMARY */
+        .summary {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 18px;
+            margin-bottom: 38px;
+        }
+
+        .summary-card {
+            background: white;
+            padding: 22px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            box-shadow: 0 3px 12px rgba(0,0,0,.04);
+            border: 1px solid #edf0f5;
+        }
+
+        .summary-icon {
+            width: 48px;
+            height: 48px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #dbeafe;
+            color: #1d4ed8;
+            border-radius: 11px;
+            font-size: 23px;
+            flex-shrink: 0;
+        }
+
+        .summary-card p {
+            color: #64748b;
+            font-size: 13px;
+            margin-bottom: 6px;
+        }
+
+        .summary-card h3 {
+            font-size: 23px;
+            color: #142b4a;
+        }
+
+        /* SECTION */
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 22px;
+            gap: 15px;
+        }
+
+        .section-header h2 {
+            font-size: 24px;
+            color: #142b4a;
+            margin-bottom: 7px;
+        }
+
+        .section-header p {
+            font-size: 14px;
+            color: #64748b;
+        }
+
+        .vehicle-count {
+            background: #dbeafe;
+            color: #1d4ed8;
+            padding: 9px 15px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+
+        /* VEHICLE GRID */
+        .vehicles {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 23px;
+            align-items: stretch;
+        }
+
+        .vehicle-card {
+            background: white;
+            border-radius: 14px;
+            overflow: hidden;
+            border: 1px solid #e8edf4;
+            box-shadow: 0 4px 15px rgba(0,0,0,.05);
+            transition: .25s ease;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .vehicle-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 25px rgba(0,0,0,.10);
+        }
+
+        .vehicle-image-wrapper {
+            width: 100%;
+            height: 205px;
+            overflow: hidden;
+            background: #e2e8f0;
+            position: relative;
+        }
+
+        .vehicle-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center;
+            display: block;
+            transition: transform .3s ease;
+        }
+
+        .vehicle-card:hover .vehicle-image {
+            transform: scale(1.04);
+        }
+
+        .no-image {
+            width: 100%;
+            height: 205px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #e2e8f0;
+            color: #64748b;
+            font-size: 14px;
+        }
+
+        .availability {
+            position: absolute;
+            top: 13px;
+            right: 13px;
+            background: #dcfce7;
+            color: #166534;
+            padding: 7px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: bold;
+        }
+
+        /* VEHICLE INFO */
+        .vehicle-info {
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+        }
+
+        .vehicle-category {
+            color: #2563eb;
+            font-size: 12px;
+            font-weight: bold;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: .4px;
+        }
+
+        .vehicle-info h3 {
+            font-size: 18px;
+            color: #142b4a;
+            margin-bottom: 13px;
+            line-height: 1.4;
+        }
+
+        .vehicle-details {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 11px 8px;
+            margin-bottom: 18px;
+        }
+
+        .detail-item {
+            color: #64748b;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .detail-item strong {
+            color: #334155;
+            font-weight: 600;
+        }
+
+        .vehicle-description {
+            font-size: 12px;
+            color: #64748b;
+            line-height: 1.6;
+            margin-bottom: 15px;
+        }
+
+        .vehicle-bottom {
+            margin-top: auto;
+            padding-top: 15px;
+            border-top: 1px solid #edf0f5;
+        }
+
+        .price-label {
+            color: #64748b;
+            font-size: 12px;
+            margin-bottom: 5px;
+        }
+
+        .price {
+            color: #1d4ed8;
+            font-size: 22px;
+            font-weight: bold;
+        }
+
+        .price small {
+            color: #64748b;
+            font-size: 12px;
+            font-weight: normal;
+        }
+
+        /* TOMBOL PESAN */
+        .btn-pesan {
+            display: block;
+            width: 100%;
+            margin-top: 15px;
+            padding: 12px;
+            background: #2563eb;
+            color: white;
+            text-align: center;
+            text-decoration: none;
+            border-radius: 7px;
+            font-size: 14px;
+            font-weight: bold;
+            transition: .2s;
+        }
+
+        .btn-pesan:hover {
+            background: #1d4ed8;
+        }
+
+        /* EMPTY STATE */
+        .empty {
+            background: white;
+            padding: 55px 20px;
+            border-radius: 14px;
+            text-align: center;
+            border: 1px solid #e8edf4;
+        }
+
+        .empty-icon {
+            font-size: 45px;
+            margin-bottom: 15px;
+        }
+
+        .empty h3 {
+            color: #142b4a;
+            margin-bottom: 9px;
+        }
+
+        .empty p {
+            color: #64748b;
+            font-size: 14px;
+        }
+
+        /* FOOTER */
+        footer {
+            margin-top: 55px;
+            background: #142b4a;
+            color: #cbd5e1;
+            text-align: center;
+            padding: 25px 15px;
+            font-size: 13px;
+        }
+
+        footer strong {
+            color: white;
+        }
+
+        /* RESPONSIVE */
+        @media (max-width: 950px) {
+            .vehicles {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .summary {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .nav-right {
+                gap: 12px;
+            }
+        }
+
+        @media (max-width: 700px) {
+            .navbar {
+                padding: 15px 18px;
+                align-items: flex-start;
+                gap: 15px;
+                flex-direction: column;
+            }
+
+            .nav-right {
+                width: 100%;
+                flex-wrap: wrap;
+                gap: 13px;
+            }
+
+            .user-info {
+                display: none;
+            }
+
+            .container {
+                padding: 22px 16px;
+            }
+
+            .hero {
+                padding: 30px 23px;
+            }
+
+            .hero h1 {
+                font-size: 25px;
+            }
+
+            .hero p {
+                font-size: 13px;
+            }
+
+            .hero::after {
+                right: 10px;
+                font-size: 70px;
+            }
+
+            .summary {
+                grid-template-columns: 1fr;
+                gap: 12px;
+            }
+
+            .section-header {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .vehicles {
+                grid-template-columns: 1fr;
+            }
+
+            .vehicle-image-wrapper {
+                height: 220px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- NAVBAR -->
+    <nav class="navbar">
+
+        <div class="logo">
+            RENTAL<span>KU</span>
+        </div>
+
+        <div class="nav-right">
+
+            <a href="{{ route('customer.dashboard') }}"
+               class="nav-link active">
+                Dashboard
+            </a>
+
+            <a href="{{ route('customer.penyewaan.riwayat') }}"
+               class="nav-link">
+                Riwayat Penyewaan
+            </a>
+
+            <div class="user-info">
+                Halo, <strong>{{ Auth::user()->name }}</strong>
+            </div>
+
+            <form method="POST" action="{{ route('logout') }}">
+                @csrf
+                <button type="submit" class="logout">
+                    Keluar
+                </button>
+            </form>
+
+        </div>
+
+    </nav>
+
+    <main class="container">
+
+        <!-- HERO -->
+        <section class="hero">
+
+            <div class="hero-content">
+
+                <span class="hero-label">
+                    🚘 RENTALKU - Rental Kendaraan
+                </span>
+
+                <h1>
+                    Temukan Kendaraan Impianmu!
+                </h1>
+
+                <p>
+                    Selamat datang di RENTALKU.
+                    Pilih kendaraan yang sesuai dengan kebutuhan
+                    perjalananmu dengan proses penyewaan yang mudah,
+                    nyaman, dan praktis.
+                </p>
+
+            </div>
+
+        </section>
+
+        <!-- SUMMARY -->
+        <section class="summary">
+
+            <div class="summary-card">
+
+                <div class="summary-icon">🚗</div>
+
+                <div>
+                    <p>Total Kendaraan Tersedia</p>
+                    <h3>{{ $kendaraans->count() }}</h3>
+                </div>
+
+            </div>
+
+            <div class="summary-card">
+
+                <div class="summary-icon">🛡️</div>
+
+                <div>
+                    <p>Layanan Rental</p>
+                    <h3>RENTALKU</h3>
+                </div>
+
+            </div>
+
+            <div class="summary-card">
+
+                <div class="summary-icon">📍</div>
+
+                <div>
+                    <p>Status Layanan</p>
+                    <h3>Online</h3>
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- KATALOG KENDARAAN -->
+        <section>
+
+            <div class="section-header">
+
+                <div>
+                    <h2>Kendaraan Tersedia</h2>
+                    <p>
+                        Temukan kendaraan yang cocok untuk perjalananmu.
+                    </p>
+                </div>
+
+                <div class="vehicle-count">
+                    {{ $kendaraans->count() }} Kendaraan
+                </div>
+
+            </div>
+
+            @if($kendaraans->count() > 0)
+
+                <div class="vehicles">
+
+                    @foreach($kendaraans as $kendaraan)
+
+                        <article class="vehicle-card">
+
+                            <!-- FOTO -->
+                            <div class="vehicle-image-wrapper">
+
+                                @if($kendaraan->foto)
+                                    <img
+                                        src="{{ asset('storage/' . $kendaraan->foto) }}"
+                                        class="vehicle-image"
+                                        alt="{{ $kendaraan->nama_kendaraan }}"
+                                        loading="lazy"
+                                    >
+                                @else
+                                    <div class="no-image">
+                                        Foto belum tersedia
+                                    </div>
+                                @endif
+
+                                <span class="availability">
+                                    ● Tersedia
+                                </span>
+
+                            </div>
+
+                            <!-- INFORMASI KENDARAAN -->
+                            <div class="vehicle-info">
+
+                                <div class="vehicle-category">
+                                    {{ $kendaraan->jenis_kendaraan }}
+                                </div>
+
+                                <h3>
+                                    {{ $kendaraan->nama_kendaraan }}
+                                </h3>
+
+                                <div class="vehicle-details">
+
+                                    <div class="detail-item">
+                                        🚘
+                                        <strong>{{ $kendaraan->merek }}</strong>
+                                    </div>
+
+                                    <div class="detail-item">
+                                        📅
+                                        <strong>{{ $kendaraan->tahun }}</strong>
+                                    </div>
+
+                                    <div class="detail-item">
+                                        ⚙️
+                                        <strong>{{ $kendaraan->transmisi ?? '-' }}</strong>
+                                    </div>
+
+                                    <div class="detail-item">
+                                        👥
+                                        <strong>{{ $kendaraan->kapasitas_penumpang ?? '-' }} Orang</strong>
+                                    </div>
+
+                                </div>
+
+                                @if($kendaraan->deskripsi)
+                                    <p class="vehicle-description">
+                                        {{ $kendaraan->deskripsi }}
+                                    </p>
+                                @endif
+
+                                <!-- HARGA DAN TOMBOL PESAN -->
+                                <div class="vehicle-bottom">
+
+                                    <div class="price-label">
+                                        Harga sewa mulai dari
+                                    </div>
+
+                                    <div class="price">
+                                        Rp {{ number_format($kendaraan->harga_sewa_harian, 0, ',', '.') }}
+                                        <small>/ hari</small>
+                                    </div>
+
+                                    <a
+                                        href="{{ route('customer.penyewaan.create', $kendaraan->id) }}"
+                                        class="btn-pesan"
+                                    >
+                                        Pesan Kendaraan
+                                    </a>
+
+                                </div>
+
+                            </div>
+
+                        </article>
+
+                    @endforeach
+
+                </div>
+
+            @else
+
+                <div class="empty">
+
+                    <div class="empty-icon">🚗</div>
+
+                    <h3>Belum Ada Kendaraan Tersedia</h3>
+
+                    <p>
+                        Saat ini belum ada kendaraan yang tersedia.
+                        Silakan kembali lagi nanti.
+                    </p>
+
+                </div>
+
+            @endif
+
+        </section>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer>
+        &copy; {{ date('Y') }}
+        <strong>RENTALKU</strong>.
+        Sistem Informasi Rental Kendaraan.
+    </footer>
+
+</body>
+</html>

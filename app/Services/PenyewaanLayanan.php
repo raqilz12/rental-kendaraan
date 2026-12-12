@@ -1,0 +1,385 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Kendaraan;
+use App\Models\Pelanggan;
+use App\Models\Penyewaan;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+class PenyewaanLayanan
+{
+    /**
+     * Menghitung durasi dan total biaya penyewaan.
+     */
+    public function hitung(
+        Kendaraan $kendaraan,
+        string $tanggalSewa,
+        string $tanggalRencana
+    ): array {
+        $mulai = Carbon::parse($tanggalSewa)->startOfDay();
+        $akhir = Carbon::parse($tanggalRencana)->startOfDay();
+
+        $durasi = (int) round($mulai->diffInDays($akhir));
+
+        if ($durasi < 1) {
+            throw ValidationException::withMessages([
+                'tanggal_rencana_kembali' =>
+                    'Tanggal rencana kembali harus setelah tanggal sewa. Durasi minimal 1 hari.',
+            ]);
+        }
+
+        $harga = round((float) $kendaraan->harga_sewa_harian, 2);
+
+        return [
+            'durasi_sewa' => $durasi,
+            'harga_sewa_harian' => $harga,
+            'total_biaya' => round($durasi * $harga, 2),
+        ];
+    }
+
+    /**
+     * Membuat penyewaan baru.
+     */
+    public function buat(array $data): Penyewaan
+    {
+        return DB::transaction(function () use ($data) {
+            $pelanggan = Pelanggan::query()
+                ->lockForUpdate()
+                ->findOrFail($data['pelanggan_id']);
+
+            $kendaraan = Kendaraan::query()
+                ->lockForUpdate()
+                ->findOrFail($data['kendaraan_id']);
+
+            $this->pastikanBisaDisewa(
+                $kendaraan,
+                $pelanggan,
+                $data['tanggal_sewa'],
+                $data['tanggal_rencana_kembali']
+            );
+
+            $hitung = $this->hitung(
+                $kendaraan,
+                $data['tanggal_sewa'],
+                $data['tanggal_rencana_kembali']
+            );
+
+            return Penyewaan::create([
+                'kode_penyewaan' => $this->kodeBaru(),
+                'pelanggan_id' => $pelanggan->id,
+                'kendaraan_id' => $kendaraan->id,
+                'tanggal_sewa' => $data['tanggal_sewa'],
+                'tanggal_rencana_kembali' => $data['tanggal_rencana_kembali'],
+                'durasi_sewa' => $hitung['durasi_sewa'],
+                'harga_sewa_harian' => $hitung['harga_sewa_harian'],
+                'total_biaya' => $hitung['total_biaya'],
+                'catatan' => $data['catatan'] ?? null,
+                'status' => 'menunggu',
+            ]);
+        });
+    }
+
+    /**
+     * Memperbarui data penyewaan.
+     */
+    public function perbarui(
+        Penyewaan $penyewaan,
+        array $data
+    ): Penyewaan {
+        if ($penyewaan->status !== 'menunggu') {
+            throw ValidationException::withMessages([
+                'status' => 'Hanya penyewaan berstatus menunggu yang dapat diubah.',
+            ]);
+        }
+
+        return DB::transaction(function () use ($penyewaan, $data) {
+            $penyewaan = Penyewaan::query()
+                ->lockForUpdate()
+                ->findOrFail($penyewaan->id);
+
+            $pelanggan = Pelanggan::query()
+                ->lockForUpdate()
+                ->findOrFail($data['pelanggan_id']);
+
+            $kendaraan = Kendaraan::query()
+                ->lockForUpdate()
+                ->findOrFail($data['kendaraan_id']);
+
+            $this->pastikanBisaDisewa(
+                $kendaraan,
+                $pelanggan,
+                $data['tanggal_sewa'],
+                $data['tanggal_rencana_kembali'],
+                $penyewaan->id
+            );
+
+            $hitung = $this->hitung(
+                $kendaraan,
+                $data['tanggal_sewa'],
+                $data['tanggal_rencana_kembali']
+            );
+
+            $penyewaan->update([
+                'pelanggan_id' => $pelanggan->id,
+                'kendaraan_id' => $kendaraan->id,
+                'tanggal_sewa' => $data['tanggal_sewa'],
+                'tanggal_rencana_kembali' => $data['tanggal_rencana_kembali'],
+                'durasi_sewa' => $hitung['durasi_sewa'],
+                'harga_sewa_harian' => $hitung['harga_sewa_harian'],
+                'total_biaya' => $hitung['total_biaya'],
+                'catatan' => $data['catatan'] ?? null,
+            ]);
+
+            return $penyewaan->fresh();
+        });
+    }
+
+    /**
+     * Mengubah status penyewaan.
+     */
+    public function ubahStatus(
+        Penyewaan $penyewaan,
+        string $aksi
+    ): Penyewaan {
+        return DB::transaction(function () use ($penyewaan, $aksi) {
+
+            $penyewaan = Penyewaan::query()
+                ->lockForUpdate()
+                ->findOrFail($penyewaan->id);
+
+            $kendaraan = Kendaraan::query()
+                ->lockForUpdate()
+                ->findOrFail($penyewaan->kendaraan_id);
+
+            // Validasi konfirmasi
+            if (
+                $aksi === 'konfirmasi' &&
+                $penyewaan->status !== 'menunggu'
+            ) {
+                throw ValidationException::withMessages([
+                    'status' => 'Hanya penyewaan menunggu yang dapat dikonfirmasi.',
+                ]);
+            }
+
+            // Validasi mulai
+            if (
+                $aksi === 'mulai' &&
+                $penyewaan->status !== 'dikonfirmasi'
+            ) {
+                throw ValidationException::withMessages([
+                    'status' => 'Penyewaan harus dikonfirmasi sebelum dimulai.',
+                ]);
+            }
+
+            // Validasi pembatalan
+            if (
+                $aksi === 'batal' &&
+                !in_array(
+                    $penyewaan->status,
+                    ['menunggu', 'dikonfirmasi'],
+                    true
+                )
+            ) {
+                throw ValidationException::withMessages([
+                    'status' => 'Penyewaan yang sudah berlangsung diselesaikan lewat pengembalian.',
+                ]);
+            }
+
+            /*
+             * ADMIN MENGONFIRMASI PENYEWAAN
+             */
+            if ($aksi === 'konfirmasi') {
+
+                if ($kendaraan->status !== 'tersedia') {
+                    throw ValidationException::withMessages([
+                        'kendaraan_id' => 'Kendaraan tidak tersedia untuk dikonfirmasi.',
+                    ]);
+                }
+
+                // Periksa bentrok jadwal dengan penyewaan lain
+                $bentrok = Penyewaan::query()
+                    ->where('kendaraan_id', $kendaraan->id)
+                    ->where('id', '!=', $penyewaan->id)
+                    ->whereIn('status', ['dikonfirmasi', 'berlangsung'])
+                    ->whereDate(
+                        'tanggal_sewa',
+                        '<=',
+                        $penyewaan->tanggal_rencana_kembali
+                    )
+                    ->whereDate(
+                        'tanggal_rencana_kembali',
+                        '>=',
+                        $penyewaan->tanggal_sewa
+                    )
+                    ->exists();
+
+                if ($bentrok) {
+                    throw ValidationException::withMessages([
+                        'kendaraan_id' =>
+                            'Jadwal kendaraan bertabrakan dengan penyewaan yang sudah dikonfirmasi.',
+                    ]);
+                }
+
+                // Ubah status penyewaan
+                $penyewaan->update([
+                    'status' => 'dikonfirmasi',
+                ]);
+
+                // Kendaraan langsung tidak tersedia
+                $kendaraan->update([
+                    'status' => 'disewa',
+                ]);
+            }
+
+            /*
+             * ADMIN MEMULAI PENYEWAAN
+             */
+            if ($aksi === 'mulai') {
+
+                if ($kendaraan->status === 'perawatan') {
+                    throw ValidationException::withMessages([
+                        'kendaraan_id' =>
+                            'Kendaraan sedang perawatan dan tidak dapat mulai disewa.',
+                    ]);
+                }
+
+                $penyewaan->update([
+                    'status' => 'berlangsung',
+                ]);
+
+                // Status kendaraan tetap disewa
+                $kendaraan->update([
+                    'status' => 'disewa',
+                ]);
+            }
+
+            /*
+             * ADMIN MEMBATALKAN PENYEWAAN
+             */
+            if ($aksi === 'batal') {
+
+                if (
+                    $penyewaan->pembayaran()
+                        ->where('status_pembayaran', 'berhasil')
+                        ->exists()
+                ) {
+                    throw ValidationException::withMessages([
+                        'status' =>
+                            'Penyewaan memiliki pembayaran berhasil dan tidak dapat dibatalkan.',
+                    ]);
+                }
+
+                $penyewaan->update([
+                    'status' => 'dibatalkan',
+                ]);
+
+                // Kembalikan kendaraan menjadi tersedia
+                $kendaraan->update([
+                    'status' => 'tersedia',
+                ]);
+            }
+
+            return $penyewaan->fresh([
+                'pelanggan',
+                'kendaraan',
+            ]);
+        });
+    }
+
+    /**
+     * Menghapus penyewaan.
+     */
+    public function hapus(Penyewaan $penyewaan): void
+    {
+        if ($penyewaan->status !== 'menunggu') {
+            throw ValidationException::withMessages([
+                'status' => 'Hanya penyewaan menunggu yang dapat dihapus.',
+            ]);
+        }
+
+        if ($penyewaan->pembayaran()->exists()) {
+            throw ValidationException::withMessages([
+                'status' => 'Penyewaan yang sudah memiliki pembayaran tidak dapat dihapus.',
+            ]);
+        }
+
+        $penyewaan->delete();
+    }
+
+    /**
+     * Memastikan kendaraan dapat disewa.
+     */
+    private function pastikanBisaDisewa(
+        Kendaraan $kendaraan,
+        Pelanggan $pelanggan,
+        string $mulai,
+        string $akhir,
+        ?int $abaikanId = null
+    ): void {
+
+        if ($pelanggan->status !== 'aktif') {
+            throw ValidationException::withMessages([
+                'pelanggan_id' =>
+                    'Pelanggan nonaktif tidak dapat melakukan penyewaan.',
+            ]);
+        }
+
+        if ($kendaraan->status === 'perawatan') {
+            throw ValidationException::withMessages([
+                'kendaraan_id' =>
+                    'Kendaraan sedang perawatan dan tidak dapat disewa.',
+            ]);
+        }
+
+        $bentrok = Penyewaan::query()
+            ->where('kendaraan_id', $kendaraan->id)
+            ->whereIn(
+                'status',
+                ['menunggu', 'dikonfirmasi', 'berlangsung']
+            )
+            ->when(
+                $abaikanId,
+                fn ($query) => $query->where('id', '!=', $abaikanId)
+            )
+            ->whereDate('tanggal_sewa', '<=', $akhir)
+            ->whereDate('tanggal_rencana_kembali', '>=', $mulai)
+            ->exists();
+
+        if ($bentrok) {
+            throw ValidationException::withMessages([
+                'kendaraan_id' =>
+                    'Kendaraan sudah memiliki penyewaan pada periode yang bertabrakan.',
+            ]);
+        }
+    }
+
+    /**
+     * Membuat kode penyewaan otomatis.
+     */
+    private function kodeBaru(): string
+    {
+        $terakhir = Penyewaan::query()
+            ->lockForUpdate()
+            ->orderByDesc('id')
+            ->value('kode_penyewaan');
+
+        $nomor = 1;
+
+        if (
+            is_string($terakhir) &&
+            preg_match('/(\d+)$/', $terakhir, $cocok)
+        ) {
+            $nomor = ((int) $cocok[1]) + 1;
+        }
+
+        return 'SW-' . str_pad(
+            (string) $nomor,
+            5,
+            '0',
+            STR_PAD_LEFT
+        );
+    }
+}

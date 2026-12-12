@@ -1,0 +1,53 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Kendaraan;
+use App\Models\Pelanggan;
+use App\Models\Pembayaran;
+use App\Models\Penyewaan;
+
+class DashboardController extends Controller
+{
+    public function admin()
+    {
+        $stats = [
+            'total_kendaraan' => Kendaraan::count(),
+            'kendaraan_tersedia' => Kendaraan::where('status', 'tersedia')->count(),
+            'kendaraan_disewa' => Kendaraan::where('status', 'disewa')->count(),
+            'total_pelanggan' => Pelanggan::count(),
+            'total_penyewaan' => Penyewaan::count(),
+            'penyewaan_aktif' => Penyewaan::whereIn('status', ['dikonfirmasi', 'berlangsung'])->count(),
+            'total_pembayaran' => Pembayaran::count(),
+            'pendapatan' => (float) Pembayaran::where('status_pembayaran', 'berhasil')->sum('jumlah_bayar'),
+        ];
+
+        $aktivitas = Penyewaan::with(['pelanggan', 'kendaraan'])
+            ->latest()
+            ->limit(8)
+            ->get();
+
+        return view('admin.dashboard', compact('stats', 'aktivitas'));
+    }
+
+    public function petugas()
+    {
+        $stats = [
+            'total_penyewaan' => Penyewaan::count(),
+            'penyewaan_aktif' => Penyewaan::whereIn(
+                'status',
+                ['dikonfirmasi', 'berlangsung']
+            )->count(),
+            'menunggu_pembayaran' => Pembayaran::where(
+                'status_pembayaran',
+                'menunggu'
+            )->count(),
+            'total_pengembalian' => Penyewaan::where(
+                'status',
+                'selesai'
+            )->count(),
+        ];
+
+        return view('petugas.dashboard', compact('stats'));
+    }
+}

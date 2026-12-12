@@ -1,0 +1,119 @@
+<?php
+
+use App\Models\Kendaraan;
+use App\Models\Pelanggan;
+use App\Models\Penyewaan;
+use App\Models\User;
+
+function buatPelanggan(array $ubah = []): Pelanggan
+{
+    return Pelanggan::create(array_merge([
+        'kode_pelanggan' => 'PLG-'.fake()->unique()->numerify('####'),
+        'nama_lengkap' => 'Budi Santoso',
+        'nik' => fake()->unique()->numerify('320101##########'),
+        'nomor_hp' => '081234567890',
+        'alamat' => 'Jl. Melati',
+        'status' => 'aktif',
+    ], $ubah));
+}
+
+function buatKendaraan(array $ubah = []): Kendaraan
+{
+    return Kendaraan::create(array_merge([
+        'kode_kendaraan' => 'KDR-'.fake()->unique()->numerify('####'),
+        'nama_kendaraan' => 'Avanza',
+        'jenis_kendaraan' => 'Mobil',
+        'merek' => 'Toyota',
+        'nomor_polisi' => fake()->unique()->bothify('B #### ??'),
+        'tahun' => 2022,
+        'harga_sewa_harian' => 300000,
+        'status' => 'tersedia',
+    ], $ubah));
+}
+
+test('admin membuat penyewaan dan total dihitung di server', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    $pelanggan = buatPelanggan();
+    $kendaraan = buatKendaraan();
+
+    $this->actingAs($admin)
+        ->post(route('admin.penyewaan.store'), [
+            'pelanggan_id' => $pelanggan->id,
+            'kendaraan_id' => $kendaraan->id,
+            'tanggal_sewa' => '2026-12-10',
+            'tanggal_rencana_kembali' => '2026-12-13',
+            'durasi_sewa' => 99,
+            'total_biaya' => 1,
+            'catatan' => 'Antar bandara',
+        ])
+        ->assertRedirect();
+
+    $penyewaan = Penyewaan::first();
+
+    expect($penyewaan)->not->toBeNull()
+        ->and($penyewaan->kode_penyewaan)->toBe('SW-00001')
+        ->and($penyewaan->durasi_sewa)->toBe(3)
+        ->and((float) $penyewaan->total_biaya)->toBe(900000.0)
+        ->and($penyewaan->status)->toBe('menunggu')
+        ->and($kendaraan->fresh()->status)->toBe('tersedia');
+});
+
+test('periode penyewaan yang bertabrakan ditolak', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    $pelanggan = buatPelanggan();
+    $kendaraan = buatKendaraan();
+
+    $this->actingAs($admin)->post(route('admin.penyewaan.store'), [
+        'pelanggan_id' => $pelanggan->id,
+        'kendaraan_id' => $kendaraan->id,
+        'tanggal_sewa' => '2026-12-10',
+        'tanggal_rencana_kembali' => '2026-12-12',
+    ])->assertRedirect();
+
+    $this->actingAs($admin)
+        ->from(route('admin.penyewaan.create'))
+        ->post(route('admin.penyewaan.store'), [
+            'pelanggan_id' => $pelanggan->id,
+            'kendaraan_id' => $kendaraan->id,
+            'tanggal_sewa' => '2026-12-11',
+            'tanggal_rencana_kembali' => '2026-12-15',
+        ])
+        ->assertRedirect(route('admin.penyewaan.create'))
+        ->assertSessionHasErrors('kendaraan_id');
+
+    expect(Penyewaan::count())->toBe(1);
+});
+
+test('mulai sewa mengubah status kendaraan menjadi disewa', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    $pelanggan = buatPelanggan();
+    $kendaraan = buatKendaraan();
+
+    $this->actingAs($admin)->post(route('admin.penyewaan.store'), [
+        'pelanggan_id' => $pelanggan->id,
+        'kendaraan_id' => $kendaraan->id,
+        'tanggal_sewa' => '2026-12-10',
+        'tanggal_rencana_kembali' => '2026-12-12',
+    ]);
+
+    $penyewaan = Penyewaan::first();
+
+    $this->actingAs($admin)
+        ->post(route('admin.penyewaan.konfirmasi', $penyewaan))
+        ->assertRedirect();
+
+    $this->actingAs($admin)
+        ->post(route('admin.penyewaan.mulai', $penyewaan))
+        ->assertRedirect();
+
+    expect($penyewaan->fresh()->status)->toBe('berlangsung')
+        ->and($kendaraan->fresh()->status)->toBe('disewa');
+});
+
+test('petugas tidak dapat membuat penyewaan admin', function () {
+    $petugas = User::factory()->create(['role' => 'petugas']);
+
+    $this->actingAs($petugas)
+        ->get(route('admin.penyewaan.index'))
+        ->assertForbidden();
+});
