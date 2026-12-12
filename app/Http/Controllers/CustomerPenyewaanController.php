@@ -5,21 +5,24 @@ namespace App\Http\Controllers;
 use App\Models\Kendaraan;
 use App\Models\Penyewaan;
 use App\Models\Pembayaran;
+use App\Services\PenyewaanLayanan;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
-use Illuminate\Validation\ValidationException;
 
 class CustomerPenyewaanController extends Controller
 {
+    public function __construct(private PenyewaanLayanan $layanan) {}
+
     // Menampilkan form pemesanan
     public function create(Kendaraan $kendaraan)
     {
-        if ($kendaraan->status !== 'tersedia') {
+        // Kendaraan yang sedang disewa tetap boleh dipesan untuk periode
+        // lain yang tidak bertabrakan; bentrok jadwal diperiksa saat store
+        // oleh PenyewaanLayanan. Hanya perawatan yang tidak boleh dipesan.
+        if ($kendaraan->status === 'perawatan') {
             return redirect()
                 ->route('customer.dashboard')
-                ->with('error', 'Kendaraan ini tidak tersedia.');
+                ->with('error', 'Kendaraan sedang perawatan dan tidak dapat dipesan.');
         }
 
         return view('customer.penyewaan.create', compact('kendaraan'));
@@ -56,46 +59,19 @@ class CustomerPenyewaanController extends Controller
             );
         }
 
-        $penyewaan = DB::transaction(function () use (
-            $kendaraan,
-            $pelanggan,
-            $validated
-        ) {
-            $kendaraan = Kendaraan::whereKey($kendaraan->id)
-                ->lockForUpdate()
-                ->firstOrFail();
-
-            if ($kendaraan->status !== 'tersedia') {
-                throw ValidationException::withMessages([
-                    'kendaraan' => 'Kendaraan sudah tidak tersedia.',
-                ]);
-            }
-
-            $tanggalSewa = \Carbon\Carbon::parse(
-                $validated['tanggal_sewa']
-            );
-
-            $tanggalKembali = \Carbon\Carbon::parse(
-                $validated['tanggal_rencana_kembali']
-            );
-
-            $durasi = $tanggalSewa->diffInDays($tanggalKembali);
-            $harga = $kendaraan->harga_sewa_harian;
-            $total = $durasi * $harga;
-
-            return Penyewaan::create([
-                'kode_penyewaan' => 'SWA-' . strtoupper(Str::random(8)),
-                'pelanggan_id' => $pelanggan->id,
-                'kendaraan_id' => $kendaraan->id,
-                'tanggal_sewa' => $validated['tanggal_sewa'],
-                'tanggal_rencana_kembali' => $validated['tanggal_rencana_kembali'],
-                'durasi_sewa' => $durasi,
-                'harga_sewa_harian' => $harga,
-                'total_biaya' => $total,
-                'catatan' => $validated['catatan'] ?? null,
-                'status' => 'menunggu',
-            ]);
-        });
+        // Memakai layanan yang sama dengan sisi admin: transaksi +
+        // lockForUpdate, penolakan kendaraan perawatan, pemeriksaan
+        // bentrok jadwal terhadap penyewaan menunggu/dikonfirmasi/
+        // berlangsung, serta hitung durasi dan total di server.
+        // Bentrok ditolak sebagai ValidationException (error validasi
+        // pada field kendaraan_id), bukan tersimpan sebagian.
+        $this->layanan->buat([
+            'pelanggan_id' => $pelanggan->id,
+            'kendaraan_id' => $kendaraan->id,
+            'tanggal_sewa' => $validated['tanggal_sewa'],
+            'tanggal_rencana_kembali' => $validated['tanggal_rencana_kembali'],
+            'catatan' => $validated['catatan'] ?? null,
+        ]);
 
         return redirect()
             ->route('customer.penyewaan.riwayat')

@@ -264,9 +264,19 @@
             <div class="alert">{{ session('error') }}</div>
         @endif
 
+        @if($kendaraan->status === 'disewa')
+            <div class="alert">
+                Kendaraan ini sedang disewa. Anda tetap dapat mengajukan
+                pemesanan untuk tanggal lain; sistem akan menolak tanggal
+                yang bertabrakan dengan penyewaan yang sudah ada.
+            </div>
+        @endif
+
         @if($errors->any())
             <div class="alert">
-                Ada data yang perlu diperbaiki. Periksa kembali formulir.
+                @foreach($errors->all() as $pesan)
+                    <div>{{ $pesan }}</div>
+                @endforeach
             </div>
         @endif
 

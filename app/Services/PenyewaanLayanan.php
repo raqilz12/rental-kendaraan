@@ -193,9 +193,9 @@ class PenyewaanLayanan
              */
             if ($aksi === 'konfirmasi') {
 
-                if ($kendaraan->status !== 'tersedia') {
+                if ($kendaraan->status === 'perawatan') {
                     throw ValidationException::withMessages([
-                        'kendaraan_id' => 'Kendaraan tidak tersedia untuk dikonfirmasi.',
+                        'kendaraan_id' => 'Kendaraan sedang perawatan dan tidak dapat dikonfirmasi.',
                     ]);
                 }
 
@@ -223,14 +223,14 @@ class PenyewaanLayanan
                     ]);
                 }
 
-                // Ubah status penyewaan
+                // Ubah status penyewaan. Status kendaraan TIDAK diubah
+                // menjadi disewa di sini: kendaraan baru disewa saat
+                // penyewaan dimulai (kendaraan diserahkan). Dengan begitu
+                // pemesanan periode lain yang tidak bertabrakan tetap bisa
+                // diajukan dan dikonfirmasi, sedangkan periode yang
+                // bertabrakan ditolak oleh pemeriksaan bentrok di atas.
                 $penyewaan->update([
                     'status' => 'dikonfirmasi',
-                ]);
-
-                // Kendaraan langsung tidak tersedia
-                $kendaraan->update([
-                    'status' => 'disewa',
                 ]);
             }
 
@@ -246,11 +246,44 @@ class PenyewaanLayanan
                     ]);
                 }
 
+                // Kendaraan tidak dapat diserahkan sebelum tagihan lunas:
+                // total pembayaran berstatus berhasil harus menutup
+                // total_biaya penyewaan. Pembayaran menunggu verifikasi
+                // (termasuk bukti QRIS yang baru diunggah) belum dihitung.
+                $terbayar = round((float) $penyewaan->pembayaran()
+                    ->where('status_pembayaran', 'berhasil')
+                    ->sum('jumlah_bayar'), 2);
+
+                if ($terbayar + 0.01 < round((float) $penyewaan->total_biaya, 2)) {
+                    $sisa = round((float) $penyewaan->total_biaya - $terbayar, 2);
+
+                    throw ValidationException::withMessages([
+                        'status' =>
+                            'Penyewaan belum dapat dimulai karena pembayaran belum lunas. Sisa tagihan: Rp '
+                            . number_format($sisa, 0, ',', '.') . '.',
+                    ]);
+                }
+
+                // Satu kendaraan fisik hanya boleh dipakai satu penyewaan
+                // berlangsung pada saat yang sama.
+                $sedangDipakai = Penyewaan::query()
+                    ->where('kendaraan_id', $kendaraan->id)
+                    ->where('id', '!=', $penyewaan->id)
+                    ->where('status', 'berlangsung')
+                    ->exists();
+
+                if ($sedangDipakai) {
+                    throw ValidationException::withMessages([
+                        'kendaraan_id' =>
+                            'Kendaraan masih dipakai penyewaan lain yang sedang berlangsung.',
+                    ]);
+                }
+
                 $penyewaan->update([
                     'status' => 'berlangsung',
                 ]);
 
-                // Status kendaraan tetap disewa
+                // Kendaraan diserahkan: status menjadi disewa
                 $kendaraan->update([
                     'status' => 'disewa',
                 ]);
@@ -276,10 +309,21 @@ class PenyewaanLayanan
                     'status' => 'dibatalkan',
                 ]);
 
-                // Kembalikan kendaraan menjadi tersedia
-                $kendaraan->update([
-                    'status' => 'tersedia',
-                ]);
+                // Status kendaraan mengikuti keadaan sebenarnya: tetap
+                // disewa bila masih ada penyewaan lain yang berlangsung,
+                // tetap perawatan bila sedang perawatan, selain itu
+                // tersedia. Pembatalan pemesanan masa depan tidak boleh
+                // membuat kendaraan yang sedang dipakai tampak tersedia.
+                if ($kendaraan->status !== 'perawatan') {
+                    $masihDipakai = Penyewaan::query()
+                        ->where('kendaraan_id', $kendaraan->id)
+                        ->where('status', 'berlangsung')
+                        ->exists();
+
+                    $kendaraan->update([
+                        'status' => $masihDipakai ? 'disewa' : 'tersedia',
+                    ]);
+                }
             }
 
             return $penyewaan->fresh([

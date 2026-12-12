@@ -2,6 +2,7 @@
 
 use App\Models\Kendaraan;
 use App\Models\Pelanggan;
+use App\Models\Pembayaran;
 use App\Models\Penyewaan;
 use App\Models\User;
 
@@ -101,6 +102,21 @@ test('mulai sewa mengubah status kendaraan menjadi disewa', function () {
     $this->actingAs($admin)
         ->post(route('admin.penyewaan.konfirmasi', $penyewaan))
         ->assertRedirect();
+
+    // Konfirmasi belum menyerahkan kendaraan: status kendaraan tetap
+    // tersedia sampai penyewaan dimulai.
+    expect($penyewaan->fresh()->status)->toBe('dikonfirmasi')
+        ->and($kendaraan->fresh()->status)->toBe('tersedia');
+
+    // Mulai sewa mensyaratkan pembayaran lunas (2 hari x Rp300.000).
+    Pembayaran::create([
+        'kode_pembayaran' => 'BYR-LUNAS-1',
+        'penyewaan_id' => $penyewaan->id,
+        'tanggal_pembayaran' => '2026-12-09 10:00:00',
+        'jumlah_bayar' => 600000,
+        'metode_pembayaran' => 'tunai',
+        'status_pembayaran' => 'berhasil',
+    ]);
 
     $this->actingAs($admin)
         ->post(route('admin.penyewaan.mulai', $penyewaan))

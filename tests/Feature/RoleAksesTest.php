@@ -245,6 +245,14 @@ test('petugas memproses penyewaan tetapi tidak dapat menghapusnya', function () 
         ->post(route('admin.penyewaan.konfirmasi', $penyewaan))
         ->assertRedirect();
 
+    // Mulai sewa mensyaratkan lunas: setelah update total menjadi
+    // 3 hari x Rp300.000 = Rp900.000.
+    pembayaranRole($penyewaan, [
+        'jumlah_bayar' => 900000,
+        'metode_pembayaran' => 'tunai',
+        'status_pembayaran' => 'berhasil',
+    ]);
+
     $this->actingAs($petugas)
         ->post(route('admin.penyewaan.mulai', $penyewaan))
         ->assertRedirect();
