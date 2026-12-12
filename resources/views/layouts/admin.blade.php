@@ -64,6 +64,8 @@
         .dibuat { background: #dcfce7; color: #166534; }
         .diperbarui { background: #dbeafe; color: #1e40af; }
         .dihapus { background: #fee2e2; color: #991b1b; }
+        .sudah_dibuka { background: #dcfce7; color: #166534; }
+        .diabaikan { background: #e2e8f0; color: #64748b; }
         .nonaktif, .dibatalkan, .ditolak, .di_luar { background: #fee2e2; color: #991b1b; }
         .action { display: flex; align-items: center; gap: 12px; }
         .edit { color: #2563eb; text-decoration: none; }
@@ -184,6 +186,16 @@
             Audit Log
         </a>
 
+        <a href="{{ route('admin.notifikasi-whatsapp.index') }}"
+           @class(['active' => $menu === 'notifikasi-whatsapp'])>
+            Notifikasi WhatsApp
+            @php($waMenunggu = \Illuminate\Support\Facades\Schema::hasTable('notifikasi_whatsapp')
+                ? \App\Models\NotifikasiWhatsapp::where('status', 'menunggu')->count() : 0)
+            @if($waMenunggu > 0)
+                <span class="status menunggu">{{ $waMenunggu }}</span>
+            @endif
+        </a>
+
     @elseif(Auth::user()->role === 'petugas')
 
         <div class="menu-title">MENU PETUGAS</div>
@@ -226,6 +238,16 @@
         <a href="{{ route('admin.geofence.index') }}"
            @class(['active' => $menu === 'geofence'])>
             Geofencing
+        </a>
+
+        <a href="{{ route('admin.notifikasi-whatsapp.index') }}"
+           @class(['active' => $menu === 'notifikasi-whatsapp'])>
+            Notifikasi WhatsApp
+            @php($waMenunggu = \Illuminate\Support\Facades\Schema::hasTable('notifikasi_whatsapp')
+                ? \App\Models\NotifikasiWhatsapp::where('status', 'menunggu')->count() : 0)
+            @if($waMenunggu > 0)
+                <span class="status menunggu">{{ $waMenunggu }}</span>
+            @endif
         </a>
 
     @endif

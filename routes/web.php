@@ -9,6 +9,7 @@ use App\Http\Controllers\FilePrivatController;
 use App\Http\Controllers\GeofenceController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LaporanController;
+use App\Http\Controllers\NotifikasiWhatsappController;
 use App\Http\Controllers\KendaraanController;
 use App\Http\Controllers\PelangganController;
 use App\Http\Controllers\PetaPelacakanController;
@@ -161,6 +162,14 @@ Route::middleware(['auth', 'role:admin,petugas'])
         // Tanda tangan checklist privat untuk admin & petugas.
         Route::get('checklist/{checklist}/tanda-tangan', [FilePrivatController::class, 'tandaTanganChecklist'])
             ->name('checklist.tanda-tangan');
+
+        // Notifikasi WhatsApp wa.me siap kirim (admin & petugas).
+        Route::get('notifikasi-whatsapp', [NotifikasiWhatsappController::class, 'index'])
+            ->name('notifikasi-whatsapp.index');
+        Route::post('notifikasi-whatsapp/{notifikasi}/buka', [NotifikasiWhatsappController::class, 'buka'])
+            ->name('notifikasi-whatsapp.buka');
+        Route::post('notifikasi-whatsapp/{notifikasi}/abaikan', [NotifikasiWhatsappController::class, 'abaikan'])
+            ->name('notifikasi-whatsapp.abaikan');
 
         // Zona geofence: petugas hanya melihat daftar dan detail.
         Route::resource('geofence', GeofenceController::class)

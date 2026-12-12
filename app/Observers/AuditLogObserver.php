@@ -7,6 +7,7 @@ use App\Models\ChecklistSerahTerima;
 use App\Models\DokumentasiKendaraan;
 use App\Models\Geofence;
 use App\Models\Kendaraan;
+use App\Models\NotifikasiWhatsapp;
 use App\Models\Pelanggan;
 use App\Models\Pembayaran;
 use App\Models\PengaturanQris;
@@ -39,6 +40,7 @@ class AuditLogObserver
         Geofence::class => ['geofence', 'Zona geofence'],
         DokumentasiKendaraan::class => ['dokumentasi_kendaraan', 'Dokumentasi kendaraan'],
         ChecklistSerahTerima::class => ['checklist_serah_terima', 'Checklist serah terima'],
+        NotifikasiWhatsapp::class => ['notifikasi_whatsapp', 'Notifikasi WhatsApp'],
         PengaturanQris::class => ['pengaturan_qris', 'Pengaturan QRIS'],
         User::class => ['pengguna', 'Pengguna'],
     ];
