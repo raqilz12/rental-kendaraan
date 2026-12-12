@@ -712,8 +712,14 @@
                     </p>
                 </div>
 
-                <div class="vehicle-count">
-                    {{ $kendaraans->count() }} Kendaraan
+                <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+                    <a href="{{ route('customer.rekomendasi.index') }}"
+                       style="background:#2563eb;color:#fff;text-decoration:none;font-weight:700;padding:10px 18px;border-radius:999px;">
+                        Rekomendasi Kendaraan
+                    </a>
+                    <div class="vehicle-count">
+                        {{ $kendaraans->count() }} Kendaraan
+                    </div>
                 </div>
 
             </div>

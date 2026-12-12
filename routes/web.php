@@ -14,6 +14,7 @@ use App\Http\Controllers\PengembalianController;
 use App\Http\Controllers\PenyewaanController;
 use App\Http\Controllers\PetugasController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\RekomendasiController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\PelacakanGpsController;
@@ -141,6 +142,9 @@ Route::middleware(['auth', 'role:customer'])
 
         Route::get('/dashboard', [CustomerController::class, 'dashboard'])
             ->name('dashboard');
+
+        Route::get('/rekomendasi', [RekomendasiController::class, 'index'])
+            ->name('rekomendasi.index');
 
         Route::get('/kendaraan/{kendaraan}', [CustomerController::class, 'kendaraanShow'])
             ->name('kendaraan.show');
