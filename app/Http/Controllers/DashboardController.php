@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Kendaraan;
 use App\Models\Pelanggan;
 use App\Models\Pembayaran;
+use App\Models\PelacakanGps;
 use App\Models\Penyewaan;
 
 class DashboardController extends Controller
@@ -25,6 +26,11 @@ class DashboardController extends Controller
                 ->with('lokasiTerakhir')
                 ->get()
                 ->filter(fn (Kendaraan $kendaraan) => $kendaraan->lokasiTerakhir?->status_geofence === 'di_luar')
+                ->count(),
+            // Titik GPS mencurigakan (anomali perpindahan) 7 hari terakhir.
+            'titik_gps_mencurigakan' => PelacakanGps::query()
+                ->where('status_anomali', 'mencurigakan')
+                ->where('waktu_pelacakan', '>=', now()->subDays(7))
                 ->count(),
         ];
 
