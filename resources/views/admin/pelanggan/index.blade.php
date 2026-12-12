@@ -50,11 +50,13 @@
                                 <div class="action">
                                     <a href="{{ route('admin.pelanggan.show', $item) }}" class="edit">Detail</a>
                                     <a href="{{ route('admin.pelanggan.edit', $item) }}" class="edit">Edit</a>
+                                    @if(auth()->user()->role === 'admin')
                                     <form action="{{ route('admin.pelanggan.destroy', $item) }}" method="POST" onsubmit="return confirm('Yakin ingin menghapus pelanggan ini?')">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="delete">Hapus</button>
                                     </form>
+                                    @endif
                                 </div>
                             </td>
                         </tr>

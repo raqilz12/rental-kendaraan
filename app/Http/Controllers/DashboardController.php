@@ -33,6 +33,12 @@ class DashboardController extends Controller
     public function petugas()
     {
         $stats = [
+            'total_kendaraan' => Kendaraan::count(),
+            'kendaraan_tersedia' => Kendaraan::where('status', 'tersedia')->count(),
+            'kendaraan_disewa' => Kendaraan::where('status', 'disewa')->count(),
+            'total_pelanggan' => Pelanggan::count(),
+            'penyewaan_perlu_diproses' => Penyewaan::where('status', 'menunggu')->count(),
+            'pengembalian_perlu_diperiksa' => Penyewaan::where('status', 'berlangsung')->count(),
             'total_penyewaan' => Penyewaan::count(),
             'penyewaan_aktif' => Penyewaan::whereIn(
                 'status',
@@ -48,6 +54,11 @@ class DashboardController extends Controller
             )->count(),
         ];
 
-        return view('petugas.dashboard', compact('stats'));
+        $aktivitas = Penyewaan::with(['pelanggan', 'kendaraan'])
+            ->latest()
+            ->limit(8)
+            ->get();
+
+        return view('petugas.dashboard', compact('stats', 'aktivitas'));
     }
 }

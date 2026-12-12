@@ -93,7 +93,7 @@ test('jumlah bayar yang melebihi sisa tagihan ditolak', function () {
     expect(Pembayaran::count())->toBe(0);
 });
 
-test('transfer tanpa bukti ditolak dan petugas tidak bisa membuka pembayaran', function () {
+test('transfer tanpa bukti ditolak dan petugas hanya bisa melihat pembayaran', function () {
     $admin = User::factory()->create(['role' => 'admin']);
     $petugas = User::factory()->create(['role' => 'petugas']);
     $penyewaan = buatPenyewaanBayar();
@@ -108,7 +108,36 @@ test('transfer tanpa bukti ditolak dan petugas tidak bisa membuka pembayaran', f
         ])
         ->assertSessionHasErrors('bukti_pembayaran');
 
+    $bayar = Pembayaran::create([
+        'kode_pembayaran' => 'BYR-99999',
+        'penyewaan_id' => $penyewaan->id,
+        'tanggal_pembayaran' => '2026-12-06 12:00:00',
+        'jumlah_bayar' => 100000,
+        'metode_pembayaran' => 'qris',
+        'status_pembayaran' => 'menunggu',
+    ]);
+
+    // Petugas boleh melihat daftar dan detail transaksi...
     $this->actingAs($petugas)
         ->get(route('admin.pembayaran.index'))
+        ->assertOk();
+
+    $this->actingAs($petugas)
+        ->get(route('admin.pembayaran.show', $bayar))
+        ->assertOk();
+
+    // ...tetapi verifikasi QRIS dan pengelolaan pembayaran khusus admin.
+    $this->actingAs($petugas)
+        ->post(route('admin.pembayaran.verifikasi', $bayar))
         ->assertForbidden();
+
+    $this->actingAs($petugas)
+        ->post(route('admin.pembayaran.tolak', $bayar))
+        ->assertForbidden();
+
+    $this->actingAs($petugas)
+        ->get(route('admin.pembayaran.create'))
+        ->assertForbidden();
+
+    expect($bayar->fresh()->status_pembayaran)->toBe('menunggu');
 });

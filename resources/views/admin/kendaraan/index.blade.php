@@ -8,7 +8,9 @@
     <section class="content">
         <div class="header">
             <h3>Daftar Kendaraan</h3>
-            <a href="{{ route('admin.kendaraan.create') }}" class="btn">+ Tambah Kendaraan</a>
+            @if(auth()->user()->role === 'admin')
+                <a href="{{ route('admin.kendaraan.create') }}" class="btn">+ Tambah Kendaraan</a>
+            @endif
         </div>
 
         <form method="GET" action="{{ route('admin.kendaraan.index') }}" class="filters">
@@ -63,12 +65,14 @@
                             <td>
                                 <div class="action">
                                     <a href="{{ route('admin.kendaraan.show', $item) }}" class="edit">Detail</a>
+                                    @if(auth()->user()->role === 'admin')
                                     <a href="{{ route('admin.kendaraan.edit', $item) }}" class="edit">Edit</a>
                                     <form action="{{ route('admin.kendaraan.destroy', $item) }}" method="POST" onsubmit="return confirm('Yakin ingin menghapus kendaraan ini?')">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="delete">Hapus</button>
                                     </form>
+                                    @endif
                                 </div>
                             </td>
                         </tr>

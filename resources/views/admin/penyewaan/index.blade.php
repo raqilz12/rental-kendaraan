@@ -54,11 +54,13 @@
                                     <a href="{{ route('admin.penyewaan.show', $item) }}" class="edit">Detail</a>
                                     @if($item->status === 'menunggu')
                                         <a href="{{ route('admin.penyewaan.edit', $item) }}" class="edit">Edit</a>
+                                        @if(auth()->user()->role === 'admin')
                                         <form action="{{ route('admin.penyewaan.destroy', $item) }}" method="POST" onsubmit="return confirm('Hapus penyewaan menunggu ini?')">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="delete">Hapus</button>
                                         </form>
+                                        @endif
                                     @endif
                                 </div>
                             </td>

@@ -9,7 +9,7 @@
         <div class="header">
             <h3>{{ $pembayaran->kode_pembayaran }}</h3>
             <div class="action">
-                @if($pembayaran->status_pembayaran === 'menunggu')
+                @if(auth()->user()->role === 'admin' && $pembayaran->status_pembayaran === 'menunggu')
                     <a href="{{ route('admin.pembayaran.edit', $pembayaran) }}" class="btn">Edit</a>
                 @endif
                 <a href="{{ route('admin.pembayaran.index') }}" class="btn btn-muted">Kembali</a>
@@ -59,7 +59,7 @@
             <dd>{{ $pembayaran->catatan ?: '-' }}</dd>
         </dl>
 
-        @if($pembayaran->status_pembayaran === 'menunggu')
+        @if(auth()->user()->role === 'admin' && $pembayaran->status_pembayaran === 'menunggu')
             <div class="actions">
                 <form method="POST" action="{{ route('admin.pembayaran.verifikasi', $pembayaran) }}" onsubmit="return confirm('Verifikasi pembayaran ini sebagai berhasil?')">
                     @csrf

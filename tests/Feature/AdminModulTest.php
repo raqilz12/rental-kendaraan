@@ -25,19 +25,23 @@ test('petugas tidak dapat membuka dashboard admin', function () {
         ->assertForbidden();
 });
 
-test('registrasi publik selalu menjadi petugas', function () {
+test('registrasi publik selalu menjadi customer', function () {
     $this->post(route('register'), [
-        'name' => 'Petugas Baru',
-        'email' => 'petugasbaru@example.com',
+        'name' => 'Customer Baru',
+        'email' => 'customerbaru@example.com',
         'password' => 'password',
         'password_confirmation' => 'password',
         'role' => 'admin',
-    ])->assertRedirect(route('petugas.dashboard'));
+    ])->assertRedirect(route('customer.dashboard'));
 
-    $user = User::where('email', 'petugasbaru@example.com')->first();
+    $user = User::where('email', 'customerbaru@example.com')->first();
 
     expect($user)->not->toBeNull()
-        ->and($user->role)->toBe('petugas');
+        ->and($user->role)->toBe('customer');
+
+    // Registrasi sekaligus membuat profil pelanggan.
+    expect(Pelanggan::where('email', 'customerbaru@example.com')->exists())
+        ->toBeTrue();
 });
 
 test('admin dapat menambah pelanggan dan menolak nik tidak valid', function () {

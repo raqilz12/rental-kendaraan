@@ -26,26 +26,52 @@ Route::middleware('auth')->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
 
-// Halaman staf (admin & petugas)
+// Halaman staf. Nama route dan URL dipertahankan seperti sebelumnya,
+// hanya pembagian hak aksesnya yang dirapikan per modul.
+//
+// Khusus admin: dashboard admin, kelola kendaraan selain lihat,
+// hapus data, dan seluruh pengelolaan/verifikasi pembayaran.
+Route::middleware(['auth', 'role:admin'])
+    ->prefix('admin')
+    ->name('admin.')
+    ->group(function () {
+        Route::get('/dashboard', [DashboardController::class, 'admin'])->name('dashboard');
+
+        Route::resource('kendaraan', KendaraanController::class)
+            ->except(['index', 'show']);
+        Route::resource('pelanggan', PelangganController::class)
+            ->only(['destroy']);
+        Route::resource('penyewaan', PenyewaanController::class)
+            ->only(['destroy']);
+
+        Route::post('pembayaran/{pembayaran}/verifikasi', [PembayaranController::class, 'verifikasi'])->name('pembayaran.verifikasi');
+        Route::post('pembayaran/{pembayaran}/tolak', [PembayaranController::class, 'tolak'])->name('pembayaran.tolak');
+        Route::resource('pembayaran', PembayaranController::class)
+            ->except(['index', 'show']);
+    });
+
+// Admin & petugas (operasional): petugas melihat kendaraan dan pembayaran,
+// mengelola pelanggan dan penyewaan, serta memproses pengembalian.
 Route::middleware(['auth', 'role:admin,petugas'])
     ->prefix('admin')
     ->name('admin.')
     ->group(function () {
+        Route::resource('kendaraan', KendaraanController::class)
+            ->only(['index', 'show']);
+        Route::resource('pelanggan', PelangganController::class)
+            ->except(['destroy']);
 
-        Route::get('/dashboard', [DashboardController::class, 'admin'])->name('dashboard');
-
-        Route::resource('kendaraan', KendaraanController::class);
-        Route::resource('pelanggan', PelangganController::class);
-
+        // hitung harus didefinisikan sebelum resource agar tidak
+        // tertangkap route penyewaan/{penyewaan} (show).
         Route::get('penyewaan/hitung', [PenyewaanController::class, 'hitung'])->name('penyewaan.hitung');
         Route::post('penyewaan/{penyewaan}/konfirmasi', [PenyewaanController::class, 'konfirmasi'])->name('penyewaan.konfirmasi');
         Route::post('penyewaan/{penyewaan}/mulai', [PenyewaanController::class, 'mulai'])->name('penyewaan.mulai');
         Route::post('penyewaan/{penyewaan}/batal', [PenyewaanController::class, 'batal'])->name('penyewaan.batal');
-        Route::resource('penyewaan', PenyewaanController::class);
+        Route::resource('penyewaan', PenyewaanController::class)
+            ->except(['destroy']);
 
-        Route::post('pembayaran/{pembayaran}/verifikasi', [PembayaranController::class, 'verifikasi'])->name('pembayaran.verifikasi');
-        Route::post('pembayaran/{pembayaran}/tolak', [PembayaranController::class, 'tolak'])->name('pembayaran.tolak');
-        Route::resource('pembayaran', PembayaranController::class);
+        Route::resource('pembayaran', PembayaranController::class)
+            ->only(['index', 'show']);
 
         Route::get('pengembalian', [PengembalianController::class, 'index'])->name('pengembalian.index');
         Route::get('pengembalian/create', [PengembalianController::class, 'create'])->name('pengembalian.create');
@@ -53,7 +79,8 @@ Route::middleware(['auth', 'role:admin,petugas'])
         Route::get('pengembalian/{pengembalian}', [PengembalianController::class, 'show'])->name('pengembalian.show');
     });
 
-    Route::middleware(['auth', 'role:petugas'])
+// Dashboard petugas khusus petugas; admin memakai dashboard admin.
+Route::middleware(['auth', 'role:petugas'])
     ->get('/petugas/dashboard', [DashboardController::class, 'petugas'])
     ->name('petugas.dashboard');
 

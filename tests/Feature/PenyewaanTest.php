@@ -110,10 +110,40 @@ test('mulai sewa mengubah status kendaraan menjadi disewa', function () {
         ->and($kendaraan->fresh()->status)->toBe('disewa');
 });
 
-test('petugas tidak dapat membuat penyewaan admin', function () {
+test('petugas dapat memproses penyewaan tetapi tidak dapat menghapusnya', function () {
     $petugas = User::factory()->create(['role' => 'petugas']);
+    $pelanggan = buatPelanggan();
+    $kendaraan = buatKendaraan();
 
     $this->actingAs($petugas)
         ->get(route('admin.penyewaan.index'))
+        ->assertOk();
+
+    $this->actingAs($petugas)
+        ->post(route('admin.penyewaan.store'), [
+            'pelanggan_id' => $pelanggan->id,
+            'kendaraan_id' => $kendaraan->id,
+            'tanggal_sewa' => '2026-12-10',
+            'tanggal_rencana_kembali' => '2026-12-12',
+        ])
+        ->assertRedirect();
+
+    $penyewaan = Penyewaan::first();
+
+    expect($penyewaan)->not->toBeNull()
+        ->and($penyewaan->status)->toBe('menunggu');
+
+    // Konfirmasi adalah pekerjaan operasional petugas.
+    $this->actingAs($petugas)
+        ->post(route('admin.penyewaan.konfirmasi', $penyewaan))
+        ->assertRedirect();
+
+    expect($penyewaan->fresh()->status)->toBe('dikonfirmasi');
+
+    // Menghapus penyewaan khusus admin.
+    $this->actingAs($petugas)
+        ->delete(route('admin.penyewaan.destroy', $penyewaan))
         ->assertForbidden();
+
+    expect(Penyewaan::count())->toBe(1);
 });

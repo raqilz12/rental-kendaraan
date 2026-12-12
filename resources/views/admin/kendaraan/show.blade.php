@@ -9,7 +9,9 @@
         <div class="header">
             <h3>{{ $kendaraan->nama_kendaraan }}</h3>
             <div class="action">
-                <a href="{{ route('admin.kendaraan.edit', $kendaraan) }}" class="btn">Edit</a>
+                @if(auth()->user()->role === 'admin')
+                    <a href="{{ route('admin.kendaraan.edit', $kendaraan) }}" class="btn">Edit</a>
+                @endif
                 <a href="{{ route('admin.kendaraan.index') }}" class="btn btn-muted">Kembali</a>
             </div>
         </div>

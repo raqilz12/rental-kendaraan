@@ -157,6 +157,16 @@
             Dashboard
         </a>
 
+        <a href="{{ route('admin.kendaraan.index') }}"
+           @class(['active' => $menu === 'kendaraan'])>
+            Data Kendaraan
+        </a>
+
+        <a href="{{ route('admin.pelanggan.index') }}"
+           @class(['active' => $menu === 'pelanggan'])>
+            Data Pelanggan
+        </a>
+
         <a href="{{ route('admin.penyewaan.index') }}"
            @class(['active' => $menu === 'penyewaan'])>
             Data Penyewaan

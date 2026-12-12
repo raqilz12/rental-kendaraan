@@ -8,7 +8,9 @@
     <section class="content">
         <div class="header">
             <h3>Riwayat Pembayaran</h3>
-            <a href="{{ route('admin.pembayaran.create') }}" class="btn">+ Catat Pembayaran</a>
+            @if(auth()->user()->role === 'admin')
+                <a href="{{ route('admin.pembayaran.create') }}" class="btn">+ Catat Pembayaran</a>
+            @endif
         </div>
 
         <form method="GET" action="{{ route('admin.pembayaran.index') }}" class="filters">
@@ -64,10 +66,10 @@
                             <td>
                                 <div class="action">
                                     <a href="{{ route('admin.pembayaran.show', $item) }}" class="edit">Detail</a>
-                                    @if($item->status_pembayaran === 'menunggu')
+                                    @if(auth()->user()->role === 'admin' && $item->status_pembayaran === 'menunggu')
                                         <a href="{{ route('admin.pembayaran.edit', $item) }}" class="edit">Edit</a>
                                     @endif
-                                    @if($item->status_pembayaran !== 'berhasil')
+                                    @if(auth()->user()->role === 'admin' && $item->status_pembayaran !== 'berhasil')
                                         <form action="{{ route('admin.pembayaran.destroy', $item) }}" method="POST" onsubmit="return confirm('Hapus pembayaran ini?')">
                                             @csrf
                                             @method('DELETE')
