@@ -6,6 +6,7 @@ use App\Http\Controllers\DokumentasiKendaraanController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\KendaraanController;
 use App\Http\Controllers\PelangganController;
+use App\Http\Controllers\PetaPelacakanController;
 use App\Http\Controllers\PembayaranController;
 use App\Http\Controllers\PengembalianController;
 use App\Http\Controllers\PenyewaanController;
@@ -96,6 +97,12 @@ Route::middleware(['auth', 'role:admin,petugas'])
             ->name('dokumentasi.edit');
         Route::put('dokumentasi/{dokumentasi}', [DokumentasiKendaraanController::class, 'update'])
             ->name('dokumentasi.update');
+
+        // Peta pelacakan GPS kendaraan (read-only, admin & petugas).
+        Route::get('peta', [PetaPelacakanController::class, 'index'])
+            ->name('peta.index');
+        Route::get('peta/{kendaraan}/riwayat', [PetaPelacakanController::class, 'riwayat'])
+            ->name('peta.riwayat');
     });
 
 // Dashboard petugas khusus petugas; admin memakai dashboard admin.
@@ -132,10 +139,12 @@ Route::middleware(['auth', 'role:customer'])
             'unggahBukti'
         ])->name('pembayaran.bukti');
 
+        // Frontend mengirim lokasi maksimal tiap 10 detik;
+        // throttle menjaga endpoint dari kiriman berlebihan.
         Route::post('/penyewaan/{penyewaan}/lokasi', [
             PelacakanGpsController::class,
             'simpanLokasi'
-        ])->name('penyewaan.lokasi');
+        ])->middleware('throttle:30,1')->name('penyewaan.lokasi');
     });
 
 

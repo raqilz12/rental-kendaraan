@@ -1,0 +1,173 @@
+@extends('layouts.admin')
+
+@section('title', 'Riwayat Pelacakan | RENTALKU')
+@section('heading', 'Riwayat Pelacakan Kendaraan')
+@section('menu', 'peta')
+
+@push('styles')
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+    #peta-riwayat { height: 520px; border-radius: 12px; border: 1px solid #e2e8f0; z-index: 1; margin-bottom: 20px; }
+    .peta-catatan {
+        background: #eff6ff; color: #1e3a8a; border-radius: 10px;
+        padding: 13px 15px; font-size: 13px; line-height: 1.7; margin-bottom: 18px;
+    }
+    .peta-legenda { display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; color: #475569; margin-bottom: 16px; }
+    @media (max-width: 768px) { #peta-riwayat { height: 400px; } }
+</style>
+@endpush
+
+@section('content')
+    <section class="content">
+        <div class="header">
+            <h3>
+                {{ $kendaraan->nama_kendaraan }} — {{ $kendaraan->merek }}
+                ({{ $kendaraan->nomor_polisi }})
+            </h3>
+            <a href="{{ route('admin.peta.index') }}" class="btn btn-muted">Kembali ke Peta</a>
+        </div>
+
+        <p class="hint" style="margin-bottom:14px;">
+            Status kendaraan:
+            <span class="status {{ $kendaraan->status }}">{{ ucfirst($kendaraan->status) }}</span>
+            | Total titik GPS{{ $penyewaanId ? ' pada filter ini' : '' }}: {{ number_format($totalTitik) }}
+        </p>
+
+        <div class="peta-catatan">
+            Titik perjalanan berasal dari GPS smartphone pelanggan selama penyewaan
+            berlangsung, bukan tracker fisik. Garis pada peta menghubungkan titik yang
+            tersimpan menurut urutan waktu; jeda pengiriman dapat membuat garis terlihat
+            melompat.
+        </div>
+
+        <form method="GET" action="{{ route('admin.peta.riwayat', $kendaraan) }}" class="filters">
+            <select name="penyewaan_id" aria-label="Filter penyewaan">
+                <option value="">Semua penyewaan</option>
+                @foreach($daftarPenyewaan as $penyewaan)
+                    <option value="{{ $penyewaan->id }}" @selected((int) $penyewaanId === $penyewaan->id)>
+                        {{ $penyewaan->kode_penyewaan }} —
+                        {{ $penyewaan->pelanggan->nama_lengkap ?? '-' }}
+                        ({{ ucfirst($penyewaan->status) }})
+                    </option>
+                @endforeach
+            </select>
+            <button type="submit" class="btn">Terapkan Filter</button>
+            @if($penyewaanId)
+                <a href="{{ route('admin.peta.riwayat', $kendaraan) }}" class="btn btn-muted">Reset</a>
+            @endif
+        </form>
+
+        @if(!empty($titikPeta))
+            <div id="peta-riwayat" role="img" aria-label="Peta riwayat perjalanan kendaraan"></div>
+            <div class="peta-legenda">
+                <span><strong>A</strong> = titik awal pada rentang yang ditampilkan</span>
+                <span><strong>B</strong> = titik terakhir</span>
+                <span>Peta menampilkan maksimal 200 titik terakhir.</span>
+            </div>
+        @else
+            <div class="empty" style="margin-bottom:20px;">
+                <h3 style="margin-bottom:8px;">Lokasi belum tersedia</h3>
+                <p>
+                    Belum ada titik GPS untuk kendaraan ini
+                    {{ $penyewaanId ? 'pada penyewaan yang dipilih' : '' }}.
+                </p>
+            </div>
+        @endif
+
+        <h3 style="margin-bottom:12px;">50 Titik Terbaru</h3>
+        @if($titikTerbaru->isNotEmpty())
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Waktu Pelacakan</th>
+                            <th>Latitude</th>
+                            <th>Longitude</th>
+                            <th>Akurasi</th>
+                            <th>Kecepatan</th>
+                            <th>Penyewaan</th>
+                            <th>Pelanggan</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach($titikTerbaru as $titik)
+                            <tr>
+                                <td>{{ $titik->waktu_pelacakan?->format('d/m/Y H:i:s') }}</td>
+                                <td>{{ number_format((float) $titik->latitude, 7) }}</td>
+                                <td>{{ number_format((float) $titik->longitude, 7) }}</td>
+                                <td>{{ $titik->akurasi !== null ? number_format((float) $titik->akurasi, 0) . ' meter' : '-' }}</td>
+                                <td>{{ $titik->kecepatan !== null ? number_format((float) $titik->kecepatan * 3.6, 1) . ' km/jam' : '-' }}</td>
+                                <td>{{ $titik->penyewaan?->kode_penyewaan ?? '-' }}</td>
+                                <td>{{ $titik->penyewaan?->pelanggan?->nama_lengkap ?? '-' }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @else
+            <div class="empty">Belum ada riwayat titik GPS yang dapat ditampilkan.</div>
+        @endif
+    </section>
+@endsection
+
+@if(!empty($titikPeta))
+    @push('scripts')
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        (function () {
+            const titik = {{ Illuminate\Support\Js::from($titikPeta) }};
+            const koordinat = titik.map(function (item) {
+                return [item.latitude, item.longitude];
+            });
+
+            const peta = L.map('peta-riwayat');
+
+            L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+            }).addTo(peta);
+
+            function isiPopup(judul, data) {
+                const wadah = document.createElement('div');
+                const heading = document.createElement('strong');
+                heading.textContent = judul;
+                wadah.appendChild(heading);
+                wadah.appendChild(document.createElement('br'));
+                wadah.appendChild(document.createTextNode(
+                    'Waktu: ' + (data.waktu_pelacakan || '-')
+                ));
+                wadah.appendChild(document.createElement('br'));
+                wadah.appendChild(document.createTextNode(
+                    'Akurasi: ' + (data.akurasi === null
+                        ? '-'
+                        : Math.round(data.akurasi) + ' meter')
+                ));
+                wadah.appendChild(document.createElement('br'));
+                wadah.appendChild(document.createTextNode(
+                    'Kecepatan: ' + (data.kecepatan === null
+                        ? '-'
+                        : (data.kecepatan * 3.6).toFixed(1) + ' km/jam')
+                ));
+                return wadah;
+            }
+
+            if (koordinat.length > 1) {
+                L.polyline(koordinat, { color: '#2563eb', weight: 4 }).addTo(peta);
+            }
+
+            L.marker(koordinat[0])
+                .addTo(peta)
+                .bindPopup(isiPopup('A — Titik awal', titik[0]));
+
+            if (koordinat.length > 1) {
+                L.marker(koordinat[koordinat.length - 1])
+                    .addTo(peta)
+                    .bindPopup(isiPopup('B — Titik terakhir', titik[titik.length - 1]));
+                peta.fitBounds(L.latLngBounds(koordinat), { padding: [40, 40] });
+            } else {
+                peta.setView(koordinat[0], 15);
+            }
+        })();
+    </script>
+    @endpush
+@endif

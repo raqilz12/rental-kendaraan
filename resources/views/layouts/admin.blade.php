@@ -148,6 +148,11 @@
             Data Pengembalian
         </a>
 
+        <a href="{{ route('admin.peta.index') }}"
+           @class(['active' => $menu === 'peta'])>
+            Peta Pelacakan
+        </a>
+
     @elseif(Auth::user()->role === 'petugas')
 
         <div class="menu-title">MENU PETUGAS</div>
@@ -180,6 +185,11 @@
         <a href="{{ route('admin.pengembalian.index') }}"
            @class(['active' => $menu === 'pengembalian'])>
             Data Pengembalian
+        </a>
+
+        <a href="{{ route('admin.peta.index') }}"
+           @class(['active' => $menu === 'peta'])>
+            Peta Pelacakan
         </a>
 
     @endif
