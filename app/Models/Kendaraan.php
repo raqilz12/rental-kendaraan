@@ -46,4 +46,9 @@ class Kendaraan extends Model
     {
         return $this->hasMany(Penyewaan::class);
     }
+
+    public function dokumentasiKendaraan(): HasMany
+    {
+        return $this->hasMany(DokumentasiKendaraan::class);
+    }
 }

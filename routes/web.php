@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\CustomerPenyewaanController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DokumentasiKendaraanController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\KendaraanController;
 use App\Http\Controllers\PelangganController;
@@ -48,6 +49,10 @@ Route::middleware(['auth', 'role:admin'])
         Route::post('pembayaran/{pembayaran}/tolak', [PembayaranController::class, 'tolak'])->name('pembayaran.tolak');
         Route::resource('pembayaran', PembayaranController::class)
             ->except(['index', 'show']);
+
+        // Hapus dokumentasi kondisi hanya admin.
+        Route::delete('dokumentasi/{dokumentasi}', [DokumentasiKendaraanController::class, 'destroy'])
+            ->name('dokumentasi.destroy');
     });
 
 // Admin & petugas (operasional): petugas melihat kendaraan dan pembayaran,
@@ -77,6 +82,20 @@ Route::middleware(['auth', 'role:admin,petugas'])
         Route::get('pengembalian/create', [PengembalianController::class, 'create'])->name('pengembalian.create');
         Route::post('pengembalian', [PengembalianController::class, 'store'])->name('pengembalian.store');
         Route::get('pengembalian/{pengembalian}', [PengembalianController::class, 'show'])->name('pengembalian.show');
+
+        // Dokumentasi kondisi armada per penyewaan (admin & petugas).
+        Route::get('penyewaan/{penyewaan}/dokumentasi', [DokumentasiKendaraanController::class, 'index'])
+            ->name('penyewaan.dokumentasi.index');
+        Route::get('penyewaan/{penyewaan}/dokumentasi/create', [DokumentasiKendaraanController::class, 'create'])
+            ->name('penyewaan.dokumentasi.create');
+        Route::post('penyewaan/{penyewaan}/dokumentasi', [DokumentasiKendaraanController::class, 'store'])
+            ->name('penyewaan.dokumentasi.store');
+        Route::get('dokumentasi/{dokumentasi}', [DokumentasiKendaraanController::class, 'show'])
+            ->name('dokumentasi.show');
+        Route::get('dokumentasi/{dokumentasi}/edit', [DokumentasiKendaraanController::class, 'edit'])
+            ->name('dokumentasi.edit');
+        Route::put('dokumentasi/{dokumentasi}', [DokumentasiKendaraanController::class, 'update'])
+            ->name('dokumentasi.update');
     });
 
 // Dashboard petugas khusus petugas; admin memakai dashboard admin.

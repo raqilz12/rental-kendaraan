@@ -57,6 +57,11 @@ class Penyewaan extends Model
     }
     public function pelacakanGps(): HasMany
     {
-    return $this->hasMany(PelacakanGps::class);
+        return $this->hasMany(PelacakanGps::class);
+    }
+
+    public function dokumentasiKendaraan(): HasMany
+    {
+        return $this->hasMany(DokumentasiKendaraan::class);
     }
 }

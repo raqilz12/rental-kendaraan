@@ -12,6 +12,7 @@
                 @if($penyewaan->status === 'menunggu')
                     <a href="{{ route('admin.penyewaan.edit', $penyewaan) }}" class="btn">Edit</a>
                 @endif
+                <a href="{{ route('admin.penyewaan.dokumentasi.index', $penyewaan) }}" class="btn">Dokumentasi Kondisi</a>
                 <a href="{{ route('admin.penyewaan.index') }}" class="btn btn-muted">Kembali</a>
             </div>
         </div>

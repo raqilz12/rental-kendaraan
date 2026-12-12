@@ -8,7 +8,10 @@
     <section class="content">
         <div class="header">
             <h3>{{ $pengembalian->kode_pengembalian }}</h3>
-            <a href="{{ route('admin.pengembalian.index') }}" class="btn btn-muted">Kembali</a>
+            <div class="action">
+                <a href="{{ route('admin.penyewaan.dokumentasi.index', $pengembalian->penyewaan_id) }}" class="btn">Dokumentasi Kondisi</a>
+                <a href="{{ route('admin.pengembalian.index') }}" class="btn btn-muted">Kembali</a>
+            </div>
         </div>
 
         <dl class="detail-grid">

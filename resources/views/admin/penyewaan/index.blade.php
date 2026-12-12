@@ -52,6 +52,7 @@
                             <td>
                                 <div class="action">
                                     <a href="{{ route('admin.penyewaan.show', $item) }}" class="edit">Detail</a>
+                                    <a href="{{ route('admin.penyewaan.dokumentasi.index', $item) }}" class="edit">Dokumentasi Kondisi</a>
                                     @if($item->status === 'menunggu')
                                         <a href="{{ route('admin.penyewaan.edit', $item) }}" class="edit">Edit</a>
                                         @if(auth()->user()->role === 'admin')
