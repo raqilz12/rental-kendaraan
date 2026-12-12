@@ -9,7 +9,7 @@
         <div class="header">
             <h3>{{ $pembayaran->kode_pembayaran }}</h3>
             <div class="action">
-                @if(auth()->user()->role === 'admin' && $pembayaran->status_pembayaran === 'menunggu')
+                @if(auth()->user()->role === 'admin' && in_array($pembayaran->status_pembayaran, ['menunggu', 'menunggu_verifikasi'], true))
                     <a href="{{ route('admin.pembayaran.edit', $pembayaran) }}" class="btn">Edit</a>
                 @endif
                 <a href="{{ route('admin.pembayaran.index') }}" class="btn btn-muted">Kembali</a>
@@ -24,7 +24,7 @@
 
         <dl class="detail-grid">
             <dt>Status</dt>
-            <dd><span class="status {{ $pembayaran->status_pembayaran }}">{{ ucfirst($pembayaran->status_pembayaran) }}</span></dd>
+            <dd><span class="status {{ $pembayaran->status_pembayaran }}">{{ ['menunggu' => 'Menunggu', 'menunggu_verifikasi' => 'Menunggu Verifikasi', 'berhasil' => 'Berhasil', 'ditolak' => 'Ditolak'][$pembayaran->status_pembayaran] ?? ucfirst($pembayaran->status_pembayaran) }}</span></dd>
             <dt>Penyewaan</dt>
             <dd>
                 @if($pembayaran->penyewaan)
@@ -59,7 +59,7 @@
             <dd>{{ $pembayaran->catatan ?: '-' }}</dd>
         </dl>
 
-        @if(auth()->user()->role === 'admin' && $pembayaran->status_pembayaran === 'menunggu')
+        @if(auth()->user()->role === 'admin' && in_array($pembayaran->status_pembayaran, ['menunggu', 'menunggu_verifikasi'], true))
             <div class="actions">
                 <form method="POST" action="{{ route('admin.pembayaran.verifikasi', $pembayaran) }}" onsubmit="return confirm('Verifikasi pembayaran ini sebagai berhasil?')">
                     @csrf
@@ -71,7 +71,7 @@
                     <button type="submit" class="btn btn-danger">Tolak</button>
                 </form>
             </div>
-            <p class="hint" style="margin-top:12px;">Mengunggah bukti tidak mengubah status menjadi berhasil.</p>
+            <p class="hint" style="margin-top:12px;">Mengunggah bukti hanya mengubah status menjadi Menunggu Verifikasi. Periksa transaksi di aplikasi merchant sebelum memverifikasi sebagai berhasil.</p>
         @endif
     </section>
 @endsection

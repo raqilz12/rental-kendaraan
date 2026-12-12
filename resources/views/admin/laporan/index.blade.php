@@ -124,6 +124,10 @@
                 <h2>{{ number_format($ringkasan['pembayaran_menunggu']) }}</h2>
             </div>
             <div class="stat">
+                <p>Pembayaran Menunggu Verifikasi</p>
+                <h2>{{ number_format($ringkasan['pembayaran_menunggu_verifikasi']) }}</h2>
+            </div>
+            <div class="stat">
                 <p>Pembayaran Ditolak</p>
                 <h2>{{ number_format($ringkasan['pembayaran_ditolak']) }}</h2>
             </div>
@@ -271,7 +275,7 @@
                                 <td>{{ $pembayaran->penyewaan?->pelanggan?->nama_lengkap ?? '-' }}</td>
                                 <td>{{ $pembayaran->tanggal_pembayaran?->format('d/m/Y H:i') }}</td>
                                 <td>{{ $labelMetode[$pembayaran->metode_pembayaran] ?? $pembayaran->metode_pembayaran }}</td>
-                                <td><span class="status {{ $pembayaran->status_pembayaran }}">{{ ucfirst($pembayaran->status_pembayaran) }}</span></td>
+                                <td><span class="status {{ $pembayaran->status_pembayaran }}">{{ ['menunggu' => 'Menunggu', 'menunggu_verifikasi' => 'Menunggu Verifikasi', 'berhasil' => 'Berhasil', 'ditolak' => 'Ditolak'][$pembayaran->status_pembayaran] ?? ucfirst($pembayaran->status_pembayaran) }}</span></td>
                                 <td>{{ $rupiah($pembayaran->jumlah_bayar) }}</td>
                             </tr>
                         @endforeach

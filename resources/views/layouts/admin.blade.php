@@ -60,6 +60,7 @@
         .tersedia, .aktif, .berhasil, .selesai, .di_dalam { background: #dcfce7; color: #166534; }
         .disewa, .berlangsung, .dikonfirmasi { background: #dbeafe; color: #1e40af; }
         .perawatan, .menunggu { background: #fef3c7; color: #92400e; }
+        .menunggu_verifikasi { background: #ffedd5; color: #9a3412; }
         .nonaktif, .dibatalkan, .ditolak, .di_luar { background: #fee2e2; color: #991b1b; }
         .action { display: flex; align-items: center; gap: 12px; }
         .edit { color: #2563eb; text-decoration: none; }
@@ -148,6 +149,11 @@
         <a href="{{ route('admin.pengembalian.index') }}"
            @class(['active' => $menu === 'pengembalian'])>
             Data Pengembalian
+        </a>
+
+        <a href="{{ route('admin.pengaturan-qris.edit') }}"
+           @class(['active' => $menu === 'pengaturan-qris'])>
+            Pengaturan QRIS
         </a>
 
         <a href="{{ route('admin.peta.index') }}"

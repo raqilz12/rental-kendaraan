@@ -151,9 +151,9 @@ test('unggah bukti qris oleh customer tidak mengubah status menjadi berhasil', f
 
     $pembayaran->refresh();
 
-    // Bukti tersimpan, tetapi status tetap menunggu verifikasi admin;
+    // Bukti tersimpan dan status menjadi menunggu_verifikasi;
     // unggahan bukti tidak pernah membuat pembayaran berhasil.
-    expect($pembayaran->status_pembayaran)->toBe('menunggu')
+    expect($pembayaran->status_pembayaran)->toBe('menunggu_verifikasi')
         ->and($pembayaran->bukti_pembayaran)->not->toBeNull();
 
     Storage::disk('public')->assertExists($pembayaran->bukti_pembayaran);

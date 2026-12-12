@@ -83,10 +83,10 @@ class PembayaranController extends Controller
 
     public function edit(Pembayaran $pembayaran)
     {
-        if ($pembayaran->status_pembayaran !== 'menunggu') {
+        if (! in_array($pembayaran->status_pembayaran, ['menunggu', 'menunggu_verifikasi'], true)) {
             return redirect()
                 ->route('admin.pembayaran.show', $pembayaran)
-                ->with('error', 'Hanya pembayaran menunggu verifikasi yang dapat diubah.');
+                ->with('error', 'Hanya pembayaran yang belum diverifikasi yang dapat diubah.');
         }
 
         $pembayaran->load('penyewaan.pelanggan');
@@ -113,7 +113,7 @@ class PembayaranController extends Controller
 
         return redirect()
             ->route('admin.pembayaran.show', $pembayaran)
-            ->with('success', 'Data pembayaran diperbarui. Status tetap menunggu verifikasi.');
+            ->with('success', 'Data pembayaran diperbarui.');
     }
 
     public function destroy(Pembayaran $pembayaran)
@@ -152,8 +152,8 @@ class PembayaranController extends Controller
         $butuhBukti = in_array($metode, ['transfer', 'e_wallet'], true)
             && ! $pembayaran?->bukti_pembayaran;
 
-        $butuhQris = $metode === 'qris'
-            && ! $pembayaran?->qris_image;
+        // QRIS memakai gambar merchant tetap dari Pengaturan QRIS,
+        // jadi pembayaran QRIS tidak lagi wajib membawa gambar sendiri.
 
         return $request->validate([
             'penyewaan_id' => [
@@ -183,7 +183,6 @@ class PembayaranController extends Controller
                 'max:2048',
             ],
             'qris_image' => [
-                Rule::requiredIf($butuhQris),
                 'nullable',
                 'image',
                 'mimes:jpg,jpeg,png,webp',
@@ -191,7 +190,6 @@ class PembayaranController extends Controller
             ],
             'qris_expired_at' => [
                 'nullable',
-                'required_if:metode_pembayaran,qris',
                 'date',
             ],
             'catatan' => [
@@ -201,10 +199,6 @@ class PembayaranController extends Controller
         ], [
             'bukti_pembayaran.required' =>
                 'Bukti pembayaran wajib diunggah untuk transfer dan e-wallet.',
-            'qris_image.required' =>
-                'Gambar QRIS GoPay wajib diunggah.',
-            'qris_expired_at.required_if' =>
-                'Waktu kedaluwarsa QRIS wajib diisi.',
             'jumlah_bayar.min' =>
                 'Jumlah bayar minimal Rp 1.',
             'tanggal_pembayaran.before_or_equal' =>
@@ -218,7 +212,7 @@ class PembayaranController extends Controller
             ->with('pelanggan:id,nama_lengkap,kode_pelanggan')
             ->withSum([
                 'pembayaran as nominal_terpakai' => function ($query) {
-                    $query->whereIn('status_pembayaran', ['berhasil', 'menunggu']);
+                    $query->whereIn('status_pembayaran', ['berhasil', 'menunggu', 'menunggu_verifikasi']);
                 },
             ], 'jumlah_bayar')
             ->where('status', '!=', 'dibatalkan')

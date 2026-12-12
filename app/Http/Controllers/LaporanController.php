@@ -52,6 +52,7 @@ class LaporanController extends Controller
             'pendapatan' => (float) (clone $pembayaranBerhasil)->sum('jumlah_bayar'),
             'pembayaran_berhasil' => (clone $pembayaranQuery)->where('status_pembayaran', 'berhasil')->count(),
             'pembayaran_menunggu' => (clone $pembayaranQuery)->where('status_pembayaran', 'menunggu')->count(),
+            'pembayaran_menunggu_verifikasi' => (clone $pembayaranQuery)->where('status_pembayaran', 'menunggu_verifikasi')->count(),
             'pembayaran_ditolak' => (clone $pembayaranQuery)->where('status_pembayaran', 'ditolak')->count(),
             'pendapatan_per_metode' => collect(self::METODE_PEMBAYARAN)->mapWithKeys(fn (string $metode) => [
                 $metode => (float) (clone $pembayaranBerhasil)

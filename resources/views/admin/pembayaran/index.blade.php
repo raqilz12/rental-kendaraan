@@ -20,6 +20,7 @@
                 <option value="tunai" @selected(request('metode') === 'tunai')>Tunai</option>
                 <option value="transfer" @selected(request('metode') === 'transfer')>Transfer</option>
                 <option value="e_wallet" @selected(request('metode') === 'e_wallet')>E-Wallet</option>
+                <option value="qris" @selected(request('metode') === 'qris')>QRIS</option>
             </select>
             <select name="status">
                 <option value="">Semua status</option>
@@ -62,11 +63,11 @@
                             <td>{{ $item->tanggal_pembayaran?->format('d/m/Y H:i') }}</td>
                             <td>Rp {{ number_format($item->jumlah_bayar, 0, ',', '.') }}</td>
                             <td>{{ $item->metode_pembayaran === 'e_wallet' ? 'E-Wallet' : ucfirst($item->metode_pembayaran) }}</td>
-                            <td><span class="status {{ $item->status_pembayaran }}">{{ ucfirst($item->status_pembayaran) }}</span></td>
+                            <td><span class="status {{ $item->status_pembayaran }}">{{ ['menunggu' => 'Menunggu', 'menunggu_verifikasi' => 'Menunggu Verifikasi', 'berhasil' => 'Berhasil', 'ditolak' => 'Ditolak'][$item->status_pembayaran] ?? ucfirst($item->status_pembayaran) }}</span></td>
                             <td>
                                 <div class="action">
                                     <a href="{{ route('admin.pembayaran.show', $item) }}" class="edit">Detail</a>
-                                    @if(auth()->user()->role === 'admin' && $item->status_pembayaran === 'menunggu')
+                                    @if(auth()->user()->role === 'admin' && in_array($item->status_pembayaran, ['menunggu', 'menunggu_verifikasi'], true))
                                         <a href="{{ route('admin.pembayaran.edit', $item) }}" class="edit">Edit</a>
                                     @endif
                                     @if(auth()->user()->role === 'admin' && $item->status_pembayaran !== 'berhasil')

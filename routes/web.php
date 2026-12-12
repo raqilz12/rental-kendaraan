@@ -10,6 +10,7 @@ use App\Http\Controllers\KendaraanController;
 use App\Http\Controllers\PelangganController;
 use App\Http\Controllers\PetaPelacakanController;
 use App\Http\Controllers\PembayaranController;
+use App\Http\Controllers\PengaturanQrisController;
 use App\Http\Controllers\PengembalianController;
 use App\Http\Controllers\PenyewaanController;
 use App\Http\Controllers\PetugasController;
@@ -60,6 +61,12 @@ Route::middleware(['auth', 'role:admin'])
             ->name('geofence.toggle-aktif');
         Route::resource('geofence', GeofenceController::class)
             ->except(['index', 'show']);
+
+        // Pengaturan QRIS merchant tetap khusus admin.
+        Route::get('pengaturan-qris', [PengaturanQrisController::class, 'edit'])
+            ->name('pengaturan-qris.edit');
+        Route::put('pengaturan-qris', [PengaturanQrisController::class, 'update'])
+            ->name('pengaturan-qris.update');
 
         // Laporan dan ekspor CSV khusus admin.
         Route::get('laporan', [LaporanController::class, 'index'])->name('laporan.index');

@@ -65,7 +65,7 @@
                     'tunai' => 'Tunai',
                     'transfer' => 'Transfer',
                     'e_wallet' => 'E-Wallet',
-                    'qris' => 'QRIS GoPay'
+                    'qris' => 'QRIS'
                 ] as $nilai => $label)
                     <option value="{{ $nilai }}"
                         @selected(old('metode_pembayaran', $pembayaran->metode_pembayaran ?? '') === $nilai)>
@@ -76,29 +76,13 @@
         </div>
 
         <div class="field full" id="field-qris">
-            <label>Gambar QRIS GoPay</label>
-
-            @if($pembayaran?->qris_image)
-                <p>QRIS saat ini:</p>
-                <img src="{{ asset('storage/'.$pembayaran->qris_image) }}"
-                    alt="QRIS GoPay"
-                    style="max-width:220px; display:block; margin:10px 0;">
-            @endif
-
-            <input type="file"
-                name="qris_image"
-                accept=".jpg,.jpeg,.png,.webp">
-
-            <small>Unggah QRIS dinamis dari GoPay Merchant. Format JPG, PNG, WEBP, maksimal 2 MB.</small>
-        </div>
-
-        <div class="field full" id="field-expired">
-            <label>Waktu Kedaluwarsa QRIS</label>
-            <input type="datetime-local"
-                name="qris_expired_at"
-                value="{{ old('qris_expired_at', isset($pembayaran) ? $pembayaran->qris_expired_at?->format('Y-m-d\TH:i') : '') }}">
-
-            <small>Isi sesuai batas waktu yang tertera pada QRIS GoPay Merchant.</small>
+            <label>QRIS Merchant Tetap</label>
+            <p class="hint">
+                Customer membayar memakai gambar QRIS merchant tetap dari menu
+                <a href="{{ route('admin.pengaturan-qris.edit') }}">Pengaturan QRIS</a>,
+                lalu mengunggah bukti pembayaran. Statusnya menjadi Menunggu Verifikasi
+                sampai Anda memverifikasinya secara manual.
+            </p>
         </div>
 
         <div class="field full" id="field-bukti">
@@ -128,7 +112,6 @@
 document.addEventListener('DOMContentLoaded', function () {
     const metode = document.getElementById('metode_pembayaran');
     const fieldQris = document.getElementById('field-qris');
-    const fieldExpired = document.getElementById('field-expired');
     const fieldBukti = document.getElementById('field-bukti');
 
     function aturForm() {
@@ -136,7 +119,6 @@ document.addEventListener('DOMContentLoaded', function () {
         const tunai = metode.value === 'tunai';
 
         fieldQris.style.display = qris ? 'block' : 'none';
-        fieldExpired.style.display = qris ? 'block' : 'none';
         fieldBukti.style.display = (!qris && !tunai) ? 'block' : 'none';
     }
 

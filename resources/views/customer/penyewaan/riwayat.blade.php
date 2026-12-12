@@ -175,6 +175,11 @@
             color: #92400e;
         }
 
+        .menunggu_verifikasi {
+            background: #ffedd5;
+            color: #9a3412;
+        }
+
         .dikonfirmasi {
             background: #dbeafe;
             color: #1d4ed8;
@@ -560,7 +565,7 @@
                                                                 {{ $bayar->metode_pembayaran === 'e_wallet'
                                                                     ? 'E-Wallet'
                                                                     : ($bayar->metode_pembayaran === 'qris'
-                                                                        ? 'QRIS GoPay'
+                                                                        ? 'QRIS'
                                                                         : ucfirst($bayar->metode_pembayaran)) }}
                                                             </strong>
                                                         </div>
@@ -568,99 +573,97 @@
                                                         <div>
                                                             <small>Status Pembayaran</small>
                                                             <span class="status {{ $bayar->status_pembayaran }}">
-                                                                {{ ucfirst($bayar->status_pembayaran) }}
+                                                                {{ ['menunggu' => 'Menunggu', 'menunggu_verifikasi' => 'Menunggu Verifikasi', 'berhasil' => 'Berhasil', 'ditolak' => 'Ditolak'][$bayar->status_pembayaran] ?? ucfirst($bayar->status_pembayaran) }}
                                                             </span>
                                                         </div>
 
                                                     </div>
 
-                                                    {{-- QRIS GoPay --}}
+                                                    {{-- QRIS merchant tetap --}}
                                                     @if($bayar->metode_pembayaran === 'qris')
 
-                                                        @if($bayar->qris_image)
-
-                                                            @php
-                                                                $qrisKedaluwarsa = $bayar->qris_expired_at
-                                                                    && now()->greaterThan($bayar->qris_expired_at);
-                                                            @endphp
+                                                        @if($pengaturanQris->gambar_qris)
 
                                                             <div class="qris-container">
 
-                                                                <h4>Scan QRIS GoPay untuk Membayar</h4>
+                                                                <h4>Pindai QRIS {{ $pengaturanQris->nama_merchant }} untuk Membayar</h4>
 
                                                                 <p>
-                                                                    Silakan scan QRIS menggunakan aplikasi pembayaran yang mendukung QRIS.
+                                                                    Pindai QRIS di bawah ini dengan aplikasi pembayaran
+                                                                    apa pun yang mendukung QRIS, bayar sesuai nominal,
+                                                                    lalu unggah bukti pembayarannya.
                                                                 </p>
 
                                                                 <div style="margin-top:15px;">
                                                                     <img
-                                                                        src="{{ asset('storage/' . $bayar->qris_image) }}"
-                                                                        alt="QRIS GoPay"
+                                                                        src="{{ asset('storage/' . $pengaturanQris->gambar_qris) }}"
+                                                                        alt="QRIS {{ $pengaturanQris->nama_merchant }}"
                                                                         class="qris-image">
                                                                 </div>
 
                                                                 <p style="margin-top:15px;font-weight:bold;color:#142b4a;">
-                                                                    Nominal:
+                                                                    Nominal yang harus dibayar:
                                                                     Rp {{ number_format($bayar->jumlah_bayar, 0, ',', '.') }}
                                                                 </p>
 
-                                                                @if($bayar->qris_expired_at)
-                                                                    <p class="{{ $qrisKedaluwarsa ? 'qris-expired' : 'qris-active' }}">
-                                                                        {{ $qrisKedaluwarsa
-                                                                            ? 'QRIS sudah kedaluwarsa.'
-                                                                            : 'Berlaku sampai: ' . $bayar->qris_expired_at->format('d-m-Y H:i') }}
+                                                                @if($pengaturanQris->keterangan)
+                                                                    <p class="hint" style="margin-top:10px;">
+                                                                        {{ $pengaturanQris->keterangan }}
                                                                     </p>
                                                                 @endif
+
+                                                                <p class="hint" style="margin-top:10px;">
+                                                                    Setelah bukti diunggah, status pembayaran menjadi
+                                                                    Menunggu Verifikasi. Pembayaran baru dinyatakan berhasil
+                                                                    setelah admin memverifikasinya secara manual melalui
+                                                                    aplikasi merchant.
+                                                                </p>
 
                                                             </div>
 
                                                             {{-- Form unggah bukti --}}
-                                                            @if($bayar->status_pembayaran === 'menunggu')
+                                                            @if(in_array($bayar->status_pembayaran, ['menunggu', 'menunggu_verifikasi'], true))
 
-                                                                @if(!$qrisKedaluwarsa)
+                                                                <form
+                                                                    class="upload-form"
+                                                                    action="{{ route('customer.pembayaran.bukti', $bayar) }}"
+                                                                    method="POST"
+                                                                    enctype="multipart/form-data">
 
-                                                                    <form
-                                                                        class="upload-form"
-                                                                        action="{{ route('customer.pembayaran.bukti', $bayar) }}"
-                                                                        method="POST"
-                                                                        enctype="multipart/form-data">
+                                                                    @csrf
 
-                                                                        @csrf
+                                                                    <label>
+                                                                        Unggah Bukti Pembayaran
+                                                                    </label>
 
-                                                                        <label>
-                                                                            Unggah Bukti Pembayaran
-                                                                        </label>
+                                                                    <input
+                                                                        type="file"
+                                                                        name="bukti_pembayaran"
+                                                                        accept=".jpg,.jpeg,.png,.webp,.pdf"
+                                                                        required>
 
-                                                                        <input
-                                                                            type="file"
-                                                                            name="bukti_pembayaran"
-                                                                            accept=".jpg,.jpeg,.png,.webp,.pdf"
-                                                                            required>
+                                                                    <button type="submit" class="btn-primary">
+                                                                        Kirim Bukti Pembayaran
+                                                                    </button>
 
-                                                                        <button type="submit" class="btn-primary">
-                                                                            Kirim Bukti Pembayaran
-                                                                        </button>
-
-                                                                        <p class="hint">
-                                                                            Format JPG, PNG, WEBP, atau PDF. Maksimal 2 MB.
-                                                                        </p>
-
-                                                                    </form>
-
-                                                                @else
-
-                                                                    <p class="qris-expired">
-                                                                        Silakan hubungi petugas untuk mendapatkan QRIS baru.
+                                                                    <p class="hint">
+                                                                        Format JPG, PNG, WEBP, atau PDF. Maksimal 2 MB.
+                                                                        @if($bayar->status_pembayaran === 'menunggu_verifikasi')
+                                                                            Bukti baru akan menggantikan bukti sebelumnya.
+                                                                        @endif
                                                                     </p>
 
-                                                                @endif
+                                                                </form>
 
                                                             @endif
 
                                                         @else
 
                                                             <p class="alert-error">
-                                                                QRIS belum tersedia. Silakan hubungi petugas.
+                                                                QRIS merchant belum diatur oleh admin. Silakan hubungi admin
+                                                                melalui WhatsApp
+                                                                <a href="https://wa.me/6282210818086" target="_blank" rel="noopener">0822-1081-8086</a>
+                                                                untuk menyelesaikan pembayaran.
                                                             </p>
 
                                                         @endif
@@ -686,12 +689,16 @@
 
                                                     @if($bayar->status_pembayaran === 'berhasil')
                                                         <p class="qris-active" style="margin-top:15px;">
-                                                            Pembayaran berhasil diverifikasi oleh petugas.
+                                                            Pembayaran berhasil diverifikasi oleh admin.
+                                                        </p>
+                                                    @elseif($bayar->status_pembayaran === 'menunggu_verifikasi')
+                                                        <p class="hint" style="margin-top:15px;">
+                                                            Bukti pembayaran sudah diterima dan sedang Menunggu Verifikasi admin.
                                                         </p>
                                                     @elseif($bayar->status_pembayaran === 'ditolak')
                                                         <p class="qris-expired" style="margin-top:15px;">
                                                             Pembayaran ditolak.
-                                                            {{ $bayar->catatan ?: 'Silakan hubungi petugas.' }}
+                                                            {{ $bayar->catatan ?: 'Silakan hubungi admin.' }}
                                                         </p>
                                                     @endif
 

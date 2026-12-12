@@ -25,9 +25,13 @@ class PembayaranLayanan
 
             $this->pastikanBisaDicatat($penyewaan, $jumlah);
 
+            // Tunai langsung berhasil. Metode lain yang sudah membawa
+            // bukti (transfer/e-wallet dicatat admin) langsung
+            // menunggu_verifikasi; QRIS tanpa bukti masih menunggu
+            // customer membayar dan mengunggah bukti.
             $status = $data['metode_pembayaran'] === 'tunai'
                 ? 'berhasil'
-                : 'menunggu';
+                : ($bukti ? 'menunggu_verifikasi' : 'menunggu');
 
             $pembayaran = Pembayaran::create([
                 'kode_pembayaran' => $this->kodeBaru(),
@@ -58,10 +62,10 @@ class PembayaranLayanan
         ?UploadedFile $bukti,
         ?UploadedFile $qris = null
     ): Pembayaran {
-        if ($pembayaran->status_pembayaran !== 'menunggu') {
+        if (! in_array($pembayaran->status_pembayaran, ['menunggu', 'menunggu_verifikasi'], true)) {
             throw ValidationException::withMessages([
                 'status_pembayaran' =>
-                    'Hanya pembayaran menunggu verifikasi yang dapat diubah.',
+                    'Hanya pembayaran yang belum diverifikasi yang dapat diubah.',
             ]);
         }
 
@@ -108,6 +112,11 @@ class PembayaranLayanan
             }
 
             $pembayaran->update([
+                // Bukti sudah ada berarti menunggu verifikasi admin;
+                // tanpa bukti kembali menunggu pembayaran customer.
+                'status_pembayaran' => $pathBukti
+                    ? 'menunggu_verifikasi'
+                    : 'menunggu',
                 'tanggal_pembayaran' => $data['tanggal_pembayaran'],
                 'jumlah_bayar' => $jumlah,
                 'metode_pembayaran' => $data['metode_pembayaran'],
@@ -134,7 +143,7 @@ class PembayaranLayanan
                 ->lockForUpdate()
                 ->findOrFail($pembayaran->penyewaan_id);
 
-            if ($pembayaran->status_pembayaran !== 'menunggu') {
+            if (! in_array($pembayaran->status_pembayaran, ['menunggu', 'menunggu_verifikasi'], true)) {
                 throw ValidationException::withMessages([
                     'status_pembayaran' =>
                         'Pembayaran ini tidak menunggu verifikasi.',
@@ -174,10 +183,10 @@ class PembayaranLayanan
                 ->lockForUpdate()
                 ->findOrFail($pembayaran->id);
 
-            if ($pembayaran->status_pembayaran !== 'menunggu') {
+            if (! in_array($pembayaran->status_pembayaran, ['menunggu', 'menunggu_verifikasi'], true)) {
                 throw ValidationException::withMessages([
                     'status_pembayaran' =>
-                        'Hanya pembayaran menunggu yang dapat ditolak.',
+                        'Hanya pembayaran yang belum diverifikasi yang dapat ditolak.',
                 ]);
             }
 
@@ -211,7 +220,7 @@ class PembayaranLayanan
     ): float {
         $terpakai = $this->nominal(
             $penyewaan,
-            ['berhasil', 'menunggu'],
+            ['berhasil', 'menunggu', 'menunggu_verifikasi'],
             $abaikanId
         );
 

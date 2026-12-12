@@ -113,10 +113,10 @@ class CustomerController extends Controller
         return view('customer.kendaraan.show', compact('kendaraan', 'periodeTerisi'));
     }
 
-    // Status pembayaran ringkas diturunkan dari data pembayaran yang ada
-    // tanpa mengubah skema QRIS: lunas bila pembayaran berhasil menutup
-    // total, menunggu verifikasi bila ada bukti yang sudah diunggah pada
-    // pembayaran berstatus menunggu, selain itu belum bayar.
+    // Status pembayaran ringkas: lunas bila pembayaran berhasil menutup
+    // total, Menunggu Verifikasi bila ada pembayaran berstatus
+    // menunggu_verifikasi (atau data lama menunggu yang sudah berbukti),
+    // selain itu belum bayar.
     private function lengkapiRingkasanPembayaran(Penyewaan $penyewaan): void
     {
         $terbayar = (float) $penyewaan->pembayaran
@@ -126,15 +126,16 @@ class CustomerController extends Controller
         $sisa = max(0, (float) $penyewaan->total_biaya - $terbayar);
 
         $menungguVerifikasi = $penyewaan->pembayaran
-            ->where('status_pembayaran', 'menunggu')
-            ->whereNotNull('bukti_pembayaran')
+            ->filter(fn ($pembayaran) => $pembayaran->status_pembayaran === 'menunggu_verifikasi'
+                || ($pembayaran->status_pembayaran === 'menunggu'
+                    && $pembayaran->bukti_pembayaran))
             ->isNotEmpty();
 
         $penyewaan->setAttribute('terbayar', $terbayar);
         $penyewaan->setAttribute('sisa_tagihan', $sisa);
         $penyewaan->setAttribute('status_pembayaran_ringkas', match (true) {
             $sisa <= 0 => 'Lunas',
-            $menungguVerifikasi => 'Menunggu verifikasi',
+            $menungguVerifikasi => 'Menunggu Verifikasi',
             default => 'Belum bayar',
         });
     }

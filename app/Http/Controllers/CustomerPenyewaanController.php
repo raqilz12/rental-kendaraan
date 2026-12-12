@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Kendaraan;
 use App\Models\Penyewaan;
 use App\Models\Pembayaran;
+use App\Models\PengaturanQris;
 use App\Services\PenyewaanLayanan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -100,9 +101,12 @@ class CustomerPenyewaanController extends Controller
             ->latest()
             ->paginate(10);
 
+        // QRIS merchant tetap yang ditampilkan ke customer.
+        $pengaturanQris = PengaturanQris::ambil();
+
         return view(
             'customer.penyewaan.riwayat',
-            compact('penyewaan')
+            compact('penyewaan', 'pengaturanQris')
         );
     }
 
@@ -135,30 +139,14 @@ class CustomerPenyewaanController extends Controller
             );
         }
 
-        // Memastikan status masih menunggu
-        if ($pembayaran->status_pembayaran !== 'menunggu') {
+        // Bukti boleh diunggah saat menunggu pembayaran, dan boleh
+        // diganti selama masih menunggu verifikasi admin. QRIS yang
+        // dipakai adalah QRIS merchant tetap, jadi tidak ada lagi
+        // gambar/kedaluwarsa QRIS per pembayaran yang diperiksa.
+        if (!in_array($pembayaran->status_pembayaran, ['menunggu', 'menunggu_verifikasi'], true)) {
             return back()->with(
                 'error',
-                'Pembayaran ini tidak lagi menunggu verifikasi.'
-            );
-        }
-
-        // Memastikan gambar QRIS tersedia
-        if (!$pembayaran->qris_image) {
-            return back()->with(
-                'error',
-                'Gambar QRIS belum tersedia.'
-            );
-        }
-
-        // Memastikan QRIS belum kedaluwarsa
-        if (
-            $pembayaran->qris_expired_at &&
-            now()->greaterThan($pembayaran->qris_expired_at)
-        ) {
-            return back()->with(
-                'error',
-                'QRIS sudah kedaluwarsa. Silakan hubungi petugas.'
+                'Pembayaran ini sudah diverifikasi atau ditolak.'
             );
         }
 
@@ -176,8 +164,12 @@ class CustomerPenyewaanController extends Controller
         $pathBaru = $validated['bukti_pembayaran']
             ->store('pembayaran', 'public');
 
+        // Mengunggah bukti TIDAK membuat pembayaran berhasil:
+        // status menjadi menunggu_verifikasi sampai admin
+        // memverifikasinya secara manual di aplikasi merchant.
         $pembayaran->update([
             'bukti_pembayaran' => $pathBaru,
+            'status_pembayaran' => 'menunggu_verifikasi',
         ]);
 
         // Menghapus bukti lama setelah bukti baru berhasil disimpan
@@ -189,7 +181,7 @@ class CustomerPenyewaanController extends Controller
             ->route('customer.penyewaan.riwayat')
             ->with(
                 'success',
-                'Bukti pembayaran berhasil diunggah. Silakan tunggu verifikasi petugas.'
+                'Bukti pembayaran berhasil diunggah. Status pembayaran Menunggu Verifikasi, silakan tunggu verifikasi admin.'
             );
     }
 }
