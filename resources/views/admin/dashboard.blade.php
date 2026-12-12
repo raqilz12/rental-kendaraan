@@ -4,6 +4,21 @@
 @section('heading', 'Dashboard')
 @section('menu', 'dashboard')
 
+@push('styles')
+<style>
+    .grafik-pendapatan { display: flex; align-items: flex-end; gap: 14px; height: 220px; padding-top: 10px; }
+    .grafik-kolom { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; min-width: 0; }
+    .grafik-nilai { font-size: 12px; font-weight: 600; color: #1e40af; margin-bottom: 6px; text-align: center; word-break: break-word; }
+    .grafik-batang { width: 100%; max-width: 72px; background: linear-gradient(180deg, #3b82f6, #1d4ed8); border-radius: 8px 8px 0 0; min-height: 3px; }
+    .grafik-label { font-size: 12px; color: #64748b; margin-top: 8px; text-align: center; }
+    @media (max-width: 768px) {
+        .grafik-pendapatan { gap: 6px; height: 180px; }
+        .grafik-nilai { font-size: 10px; }
+        .grafik-label { font-size: 10px; }
+    }
+</style>
+@endpush
+
 @section('content')
     <section class="welcome">
         <h2>Selamat Datang, {{ Auth::user()->name }}!</h2>
@@ -50,6 +65,25 @@
             <p>Pendapatan</p>
             <h2>Rp {{ number_format($stats['pendapatan'], 0, ',', '.') }}</h2>
         </div>
+    </section>
+
+    <section class="content" style="margin-bottom:22px;">
+        <h3 style="margin-bottom:6px;">Pendapatan 6 Bulan Terakhir</h3>
+        <p style="color:#64748b;font-size:13px;">Hanya pembayaran berstatus berhasil, berdasarkan tanggal pembayaran.</p>
+
+        @if(($grafikPendapatan ?? collect())->sum('total') <= 0)
+            <div class="empty" style="margin-top:16px;">Belum ada pendapatan dari pembayaran berhasil dalam 6 bulan terakhir.</div>
+        @else
+            <div class="grafik-pendapatan" role="img" aria-label="Grafik batang pendapatan enam bulan terakhir">
+                @foreach($grafikPendapatan as $bulan)
+                    <div class="grafik-kolom" title="{{ $bulan['label'] }}: Rp {{ number_format($bulan['total'], 0, ',', '.') }}">
+                        <div class="grafik-nilai">Rp {{ number_format($bulan['total'], 0, ',', '.') }}</div>
+                        <div class="grafik-batang" style="height: {{ max(2, round($bulan['total'] / $maksimumGrafik * 72)) }}%;"></div>
+                        <div class="grafik-label">{{ $bulan['label_singkat'] }}</div>
+                    </div>
+                @endforeach
+            </div>
+        @endif
     </section>
 
     <section class="content">

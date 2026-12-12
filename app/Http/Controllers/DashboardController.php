@@ -33,7 +33,42 @@ class DashboardController extends Controller
             ->limit(8)
             ->get();
 
-        return view('admin.dashboard', compact('stats', 'aktivitas'));
+        // Grafik pendapatan 6 bulan terakhir (termasuk bulan berjalan),
+        // hanya pembayaran berstatus berhasil berdasarkan tanggal
+        // pembayaran. Pengelompokan per bulan dilakukan di PHP agar
+        // sama di MySQL dan SQLite (test).
+        $namaBulan = [
+            1 => 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+            'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+        ];
+
+        $mulaiGrafik = now()->startOfMonth()->subMonths(5);
+
+        $perBulan = Pembayaran::query()
+            ->where('status_pembayaran', 'berhasil')
+            ->where('tanggal_pembayaran', '>=', $mulaiGrafik)
+            ->get(['tanggal_pembayaran', 'jumlah_bayar'])
+            ->groupBy(fn (Pembayaran $pembayaran) => $pembayaran->tanggal_pembayaran->format('Y-m'))
+            ->map(fn ($grup) => (float) $grup->sum('jumlah_bayar'));
+
+        $grafikPendapatan = collect(range(0, 5))->map(function (int $geser) use ($mulaiGrafik, $namaBulan, $perBulan) {
+            $bulan = $mulaiGrafik->copy()->addMonths($geser);
+
+            return [
+                'label' => $namaBulan[(int) $bulan->format('n')].' '.$bulan->format('Y'),
+                'label_singkat' => substr($namaBulan[(int) $bulan->format('n')], 0, 3).' '.$bulan->format('y'),
+                'total' => (float) ($perBulan[$bulan->format('Y-m')] ?? 0),
+            ];
+        });
+
+        $maksimumGrafik = max(1, (float) $grafikPendapatan->max('total'));
+
+        return view('admin.dashboard', compact(
+            'stats',
+            'aktivitas',
+            'grafikPendapatan',
+            'maksimumGrafik'
+        ));
     }
 
     public function petugas()
