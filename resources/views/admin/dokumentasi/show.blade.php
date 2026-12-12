@@ -53,8 +53,8 @@
             ] as $field => $label)
                 <div class="dok-foto">
                     @if($dokumentasi->{$field})
-                        <a href="{{ asset('storage/'.$dokumentasi->{$field}) }}" target="_blank" rel="noopener">
-                            <img src="{{ asset('storage/'.$dokumentasi->{$field}) }}" alt="Foto {{ $label }}">
+                        <a href="{{ route('admin.dokumentasi-kendaraan.foto', [$dokumentasi, $field]) }}" target="_blank" rel="noopener">
+                            <img src="{{ route('admin.dokumentasi-kendaraan.foto', [$dokumentasi, $field]) }}" alt="Foto {{ $label }}">
                         </a>
                     @else
                         <div class="dok-kosong">Tidak ada foto</div>

@@ -218,7 +218,7 @@ class CustomerPenyewaanController extends Controller
         $pathLama = $pembayaran->bukti_pembayaran;
 
         $pathBaru = $validated['bukti_pembayaran']
-            ->store('pembayaran', 'public');
+            ->store('pembayaran', 'privat');
 
         // Mengunggah bukti TIDAK membuat pembayaran berhasil:
         // status menjadi menunggu_verifikasi sampai admin
@@ -230,6 +230,7 @@ class CustomerPenyewaanController extends Controller
 
         // Menghapus bukti lama setelah bukti baru berhasil disimpan
         if ($pathLama) {
+            Storage::disk('privat')->delete($pathLama);
             Storage::disk('public')->delete($pathLama);
         }
 

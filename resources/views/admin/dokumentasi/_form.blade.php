@@ -30,8 +30,8 @@
                        @required($field !== 'foto_tambahan' && empty($dokumentasi))>
                 <small>JPG, JPEG, PNG, atau WebP, maksimal 2 MB.</small>
                 @if(!empty($dokumentasi) && $dokumentasi->{$field})
-                    <a href="{{ asset('storage/'.$dokumentasi->{$field}) }}" target="_blank" rel="noopener">
-                        <img class="preview" src="{{ asset('storage/'.$dokumentasi->{$field}) }}" alt="{{ $label }} saat ini">
+                    <a href="{{ route('admin.dokumentasi-kendaraan.foto', [$dokumentasi, $field]) }}" target="_blank" rel="noopener">
+                        <img class="preview" src="{{ route('admin.dokumentasi-kendaraan.foto', [$dokumentasi, $field]) }}" alt="{{ $label }} saat ini">
                     </a>
                     <small>Foto saat ini. Kosongkan bila tidak diganti.</small>
                 @endif

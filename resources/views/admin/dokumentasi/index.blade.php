@@ -86,8 +86,8 @@
                             @foreach($labelFoto as $field => $label)
                                 <div class="dok-foto">
                                     @if($kolom['data']->{$field})
-                                        <a href="{{ asset('storage/'.$kolom['data']->{$field}) }}" target="_blank" rel="noopener">
-                                            <img src="{{ asset('storage/'.$kolom['data']->{$field}) }}" alt="Foto {{ $label }} {{ $kolom['judul'] }}">
+                                        <a href="{{ route('admin.dokumentasi-kendaraan.foto', [$kolom['data'], $field]) }}" target="_blank" rel="noopener">
+                                            <img src="{{ route('admin.dokumentasi-kendaraan.foto', [$kolom['data'], $field]) }}" alt="Foto {{ $label }} {{ $kolom['judul'] }}">
                                         </a>
                                     @else
                                         <div class="dok-kosong">Tidak ada foto</div>

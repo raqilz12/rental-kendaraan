@@ -49,6 +49,7 @@ test('pembayaran tunai langsung berhasil dan masuk pendapatan', function () {
 });
 
 test('bukti transfer menunggu verifikasi sampai admin memverifikasi', function () {
+    Storage::fake('privat');
     Storage::fake('public');
     $admin = User::factory()->create(['role' => 'admin']);
     $penyewaan = buatPenyewaanBayar();
@@ -68,7 +69,8 @@ test('bukti transfer menunggu verifikasi sampai admin memverifikasi', function (
     // Sudah ada bukti: status eksplisit menunggu_verifikasi,
     // belum berhasil sampai admin memverifikasi.
     expect($bayar->status_pembayaran)->toBe('menunggu_verifikasi');
-    Storage::disk('public')->assertExists($bayar->bukti_pembayaran);
+    Storage::disk('privat')->assertExists($bayar->bukti_pembayaran);
+    Storage::disk('public')->assertMissing($bayar->bukti_pembayaran);
 
     $this->actingAs($admin)
         ->post(route('admin.pembayaran.verifikasi', $bayar))

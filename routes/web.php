@@ -4,6 +4,7 @@ use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\CustomerPenyewaanController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DokumentasiKendaraanController;
+use App\Http\Controllers\FilePrivatController;
 use App\Http\Controllers\GeofenceController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LaporanController;
@@ -113,6 +114,11 @@ Route::middleware(['auth', 'role:admin,petugas'])
         Route::resource('pembayaran', PembayaranController::class)
             ->only(['index', 'show']);
 
+        // Bukti pembayaran privat: hanya admin & petugas yang
+        // boleh membuka, tidak lagi lewat URL /storage publik.
+        Route::get('pembayaran/{pembayaran}/bukti', [FilePrivatController::class, 'buktiPembayaranStaf'])
+            ->name('pembayaran.bukti');
+
         Route::get('pengembalian', [PengembalianController::class, 'index'])->name('pengembalian.index');
         Route::get('pengembalian/create', [PengembalianController::class, 'create'])->name('pengembalian.create');
         Route::post('pengembalian', [PengembalianController::class, 'store'])->name('pengembalian.store');
@@ -131,6 +137,9 @@ Route::middleware(['auth', 'role:admin,petugas'])
             ->name('dokumentasi.edit');
         Route::put('dokumentasi/{dokumentasi}', [DokumentasiKendaraanController::class, 'update'])
             ->name('dokumentasi.update');
+        // Foto dokumentasi privat untuk admin & petugas.
+        Route::get('dokumentasi/{dokumentasi}/foto/{posisi}', [FilePrivatController::class, 'fotoDokumentasi'])
+            ->name('dokumentasi-kendaraan.foto');
 
         // Zona geofence: petugas hanya melihat daftar dan detail.
         Route::resource('geofence', GeofenceController::class)
@@ -187,6 +196,12 @@ Route::middleware(['auth', 'role:customer'])
             CustomerPenyewaanController::class,
             'unggahBukti'
         ])->name('pembayaran.bukti');
+
+        // Customer hanya boleh membuka bukti pembayaran miliknya.
+        Route::get('/pembayaran/{pembayaran}/bukti', [
+            FilePrivatController::class,
+            'buktiPembayaranCustomer'
+        ])->name('pembayaran.bukti.lihat');
 
         // Frontend mengirim lokasi maksimal tiap 10 detik;
         // throttle menjaga endpoint dari kiriman berlebihan.

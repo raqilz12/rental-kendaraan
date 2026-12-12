@@ -125,6 +125,7 @@ test('pengembalian terlambat menghitung denda dan kendaraan kembali tersedia', f
 });
 
 test('unggah bukti qris oleh customer tidak mengubah status menjadi berhasil', function () {
+    Storage::fake('privat');
     Storage::fake('public');
 
     [$customer, $pelanggan] = customerAkhir();
@@ -156,7 +157,8 @@ test('unggah bukti qris oleh customer tidak mengubah status menjadi berhasil', f
     expect($pembayaran->status_pembayaran)->toBe('menunggu_verifikasi')
         ->and($pembayaran->bukti_pembayaran)->not->toBeNull();
 
-    Storage::disk('public')->assertExists($pembayaran->bukti_pembayaran);
+    Storage::disk('privat')->assertExists($pembayaran->bukti_pembayaran);
+    Storage::disk('public')->assertMissing($pembayaran->bukti_pembayaran);
 });
 
 test('dashboard admin menampilkan grafik pendapatan enam bulan terakhir', function () {

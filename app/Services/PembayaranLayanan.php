@@ -39,7 +39,7 @@ class PembayaranLayanan
                 'tanggal_pembayaran' => $data['tanggal_pembayaran'],
                 'jumlah_bayar' => $jumlah,
                 'metode_pembayaran' => $data['metode_pembayaran'],
-                'bukti_pembayaran' => $bukti?->store('pembayaran', 'public'),
+                'bukti_pembayaran' => $bukti?->store('pembayaran', 'privat'),
                 'qris_image' => $qris?->store('qris', 'public'),
                 'qris_expired_at' => $data['metode_pembayaran'] === 'qris'
                     ? ($data['qris_expired_at'] ?? null)
@@ -95,7 +95,7 @@ class PembayaranLayanan
             $pathQris = $pembayaran->qris_image;
 
             if ($bukti) {
-                $pathBaru = $bukti->store('pembayaran', 'public');
+                $pathBaru = $bukti->store('pembayaran', 'privat');
                 $this->hapusBerkas($pathBukti);
                 $pathBukti = $pathBaru;
             }
@@ -323,7 +323,12 @@ class PembayaranLayanan
 
     private function hapusBerkas(?string $path): void
     {
-        if ($path && Storage::disk('public')->exists($path)) {
+        // Bukti pembayaran kini di disk privat; file lama sebelum
+        // migrasi file privat mungkin masih di disk public, jadi
+        // keduanya dibersihkan. Gambar QRIS per pembayaran lama
+        // juga tertangani karena path-nya hanya ada di public.
+        if ($path) {
+            Storage::disk('privat')->delete($path);
             Storage::disk('public')->delete($path);
         }
     }

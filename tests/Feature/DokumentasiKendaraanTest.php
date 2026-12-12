@@ -79,6 +79,7 @@ function dokumentasiTersimpan(Penyewaan $penyewaan, User $petugas, string $jenis
 }
 
 test('petugas dapat membuat dokumentasi sebelum penyewaan lengkap', function () {
+    Storage::fake('privat');
     Storage::fake('public');
     $petugas = petugasDokumentasi();
     $penyewaan = penyewaanDokumentasi('dikonfirmasi');
@@ -99,11 +100,13 @@ test('petugas dapat membuat dokumentasi sebelum penyewaan lengkap', function () 
 
     foreach (['foto_depan', 'foto_belakang', 'foto_samping_kanan', 'foto_samping_kiri', 'foto_interior'] as $kolom) {
         expect($dokumentasi->{$kolom})->not->toBeNull();
-        Storage::disk('public')->assertExists($dokumentasi->{$kolom});
+        Storage::disk('privat')->assertExists($dokumentasi->{$kolom});
+        Storage::disk('public')->assertMissing($dokumentasi->{$kolom});
     }
 });
 
 test('dokumentasi jenis yang sama untuk penyewaan yang sama ditolak', function () {
+    Storage::fake('privat');
     Storage::fake('public');
     $petugas = petugasDokumentasi();
     $penyewaan = penyewaanDokumentasi('dikonfirmasi');
@@ -118,6 +121,7 @@ test('dokumentasi jenis yang sama untuk penyewaan yang sama ditolak', function (
 });
 
 test('dokumentasi sesudah ditolak saat penyewaan belum berlangsung', function (string $status) {
+    Storage::fake('privat');
     Storage::fake('public');
     $petugas = petugasDokumentasi();
     $penyewaan = penyewaanDokumentasi($status);
@@ -131,6 +135,7 @@ test('dokumentasi sesudah ditolak saat penyewaan belum berlangsung', function (s
 })->with(['menunggu', 'dikonfirmasi']);
 
 test('dokumentasi sebelum ditolak saat penyewaan masih menunggu', function () {
+    Storage::fake('privat');
     Storage::fake('public');
     $petugas = petugasDokumentasi();
     $penyewaan = penyewaanDokumentasi('menunggu');
@@ -144,6 +149,7 @@ test('dokumentasi sebelum ditolak saat penyewaan masih menunggu', function () {
 });
 
 test('foto tidak valid dan foto terlalu besar ditolak', function () {
+    Storage::fake('privat');
     Storage::fake('public');
     $petugas = petugasDokumentasi();
     $penyewaan = penyewaanDokumentasi('dikonfirmasi');
@@ -168,6 +174,7 @@ test('foto tidak valid dan foto terlalu besar ditolak', function () {
 });
 
 test('update mengganti satu foto menghapus file lama dan mencatat pemeriksa terakhir', function () {
+    Storage::fake('privat');
     Storage::fake('public');
     $petugasAwal = petugasDokumentasi();
     $petugasBaru = petugasDokumentasi();
@@ -190,10 +197,11 @@ test('update mengganti satu foto menghapus file lama dan mencatat pemeriksa tera
         ->and($dokumentasi->petugas_id)->toBe($petugasBaru->id);
 
     Storage::disk('public')->assertMissing('dokumentasi-kendaraan/lama-depan.jpg');
-    Storage::disk('public')->assertExists($dokumentasi->foto_depan);
+    Storage::disk('privat')->assertExists($dokumentasi->foto_depan);
 });
 
 test('customer tidak dapat mengakses dokumentasi kondisi', function () {
+    Storage::fake('privat');
     Storage::fake('public');
     $customer = User::factory()->create(['role' => 'customer']);
     $penyewaan = penyewaanDokumentasi('dikonfirmasi');
@@ -210,6 +218,7 @@ test('customer tidak dapat mengakses dokumentasi kondisi', function () {
 });
 
 test('petugas tidak dapat menghapus dokumentasi tetapi admin dapat', function () {
+    Storage::fake('privat');
     Storage::fake('public');
     $petugas = petugasDokumentasi();
     $admin = User::factory()->create(['role' => 'admin']);

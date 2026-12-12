@@ -112,7 +112,7 @@ class DokumentasiKendaraanController extends Controller
                     if ($request->hasFile($kolom)) {
                         $data[$kolom] = $request->file($kolom)->store(
                             'dokumentasi-kendaraan/'.$penyewaan->id.'/'.$jenis,
-                            'public'
+                            'privat'
                         );
                         $tersimpan[] = $data[$kolom];
                     }
@@ -121,7 +121,7 @@ class DokumentasiKendaraanController extends Controller
                 return DokumentasiKendaraan::create($data);
             });
         } catch (\Throwable $e) {
-            Storage::disk('public')->delete($tersimpan);
+            $this->hapusBerkas($tersimpan);
 
             throw $e;
         }
@@ -168,7 +168,7 @@ class DokumentasiKendaraanController extends Controller
                 if ($request->hasFile($kolom)) {
                     $data[$kolom] = $request->file($kolom)->store(
                         'dokumentasi-kendaraan/'.$dokumentasi->penyewaan_id.'/'.$dokumentasi->jenis,
-                        'public'
+                        'privat'
                     );
                     $tersimpan[] = $data[$kolom];
 
@@ -180,13 +180,13 @@ class DokumentasiKendaraanController extends Controller
 
             $dokumentasi->update($data);
         } catch (\Throwable $e) {
-            Storage::disk('public')->delete($tersimpan);
+            $this->hapusBerkas($tersimpan);
 
             throw $e;
         }
 
         // File lama baru dihapus setelah data baru berhasil disimpan.
-        Storage::disk('public')->delete($fileLama);
+        $this->hapusBerkas($fileLama);
 
         return redirect()
             ->route('admin.penyewaan.dokumentasi.index', $dokumentasi->penyewaan_id)
@@ -205,11 +205,23 @@ class DokumentasiKendaraanController extends Controller
 
         $dokumentasi->delete();
 
-        Storage::disk('public')->delete($file);
+        $this->hapusBerkas($file);
 
         return redirect()
             ->route('admin.penyewaan.dokumentasi.index', $penyewaanId)
             ->with('success', 'Dokumentasi kondisi '.$jenis.' penyewaan berhasil dihapus.');
+    }
+
+    /**
+     * Foto dokumentasi kini di disk privat; file lama sebelum
+     * migrasi file privat mungkin masih di disk public.
+     *
+     * @param  string|array<int, string>  $path
+     */
+    private function hapusBerkas(string|array $path): void
+    {
+        Storage::disk('privat')->delete($path);
+        Storage::disk('public')->delete($path);
     }
 
     private function jenisDiizinkan(Penyewaan $penyewaan, string $jenis): bool

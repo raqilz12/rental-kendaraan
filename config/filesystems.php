@@ -38,6 +38,18 @@ return [
             'report' => false,
         ],
 
+        // Disk privat RENTALKU: bukti pembayaran dan foto
+        // dokumentasi kondisi. Tanpa 'url' dan tanpa 'serve',
+        // file hanya bisa dibuka lewat route terautentikasi
+        // FilePrivatController, tidak lewat /storage publik.
+        'privat' => [
+            'driver' => 'local',
+            'root' => storage_path('app/private'),
+            'visibility' => 'private',
+            'throw' => false,
+            'report' => false,
+        ],
+
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),

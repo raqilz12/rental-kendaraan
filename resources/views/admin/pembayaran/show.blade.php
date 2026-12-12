@@ -16,10 +16,10 @@
             </div>
         </div>
 
-        @php($berkasAda = $pembayaran->bukti_pembayaran && \Illuminate\Support\Facades\Storage::disk('public')->exists($pembayaran->bukti_pembayaran))
+        @php($berkasAda = $pembayaran->bukti_pembayaran && (\Illuminate\Support\Facades\Storage::disk('privat')->exists($pembayaran->bukti_pembayaran) || \Illuminate\Support\Facades\Storage::disk('public')->exists($pembayaran->bukti_pembayaran)))
 
         @if($berkasAda && ! str_ends_with(strtolower($pembayaran->bukti_pembayaran), '.pdf'))
-            <img class="preview" src="{{ asset('storage/'.$pembayaran->bukti_pembayaran) }}" alt="Bukti {{ $pembayaran->kode_pembayaran }}" style="max-width:320px;margin-bottom:18px;">
+            <img class="preview" src="{{ route('admin.pembayaran.bukti', $pembayaran) }}" alt="Bukti {{ $pembayaran->kode_pembayaran }}" style="max-width:320px;margin-bottom:18px;">
         @endif
 
         <dl class="detail-grid">
@@ -50,7 +50,7 @@
             <dt>Bukti</dt>
             <dd>
                 @if($berkasAda)
-                    <a href="{{ asset('storage/'.$pembayaran->bukti_pembayaran) }}" class="edit" target="_blank" rel="noopener">Lihat berkas</a>
+                    <a href="{{ route('admin.pembayaran.bukti', $pembayaran) }}" class="edit" target="_blank" rel="noopener">Lihat berkas</a>
                 @else
                     Tidak ada bukti
                 @endif

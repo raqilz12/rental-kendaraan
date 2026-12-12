@@ -78,6 +78,7 @@ test('penyewaan dikonfirmasi tanpa record pembayaran menampilkan panel bayar qri
 });
 
 test('customer mengirim bukti membuat pembayaran qris menunggu verifikasi', function () {
+    Storage::fake('privat');
     Storage::fake('public');
     [$customer, $pelanggan] = customerBayar();
     $penyewaan = penyewaanBayar($pelanggan);
@@ -99,10 +100,12 @@ test('customer mengirim bukti membuat pembayaran qris menunggu verifikasi', func
         ->and($pembayaran->kode_pembayaran)->toStartWith('BYR-')
         ->and($pembayaran->bukti_pembayaran)->not->toBeNull();
 
-    Storage::disk('public')->assertExists($pembayaran->bukti_pembayaran);
+    Storage::disk('privat')->assertExists($pembayaran->bukti_pembayaran);
+    Storage::disk('public')->assertMissing($pembayaran->bukti_pembayaran);
 });
 
 test('jumlah bayar melebihi sisa tagihan ditolak', function () {
+    Storage::fake('privat');
     Storage::fake('public');
     [$customer, $pelanggan] = customerBayar();
     $penyewaan = penyewaanBayar($pelanggan);
@@ -120,6 +123,7 @@ test('jumlah bayar melebihi sisa tagihan ditolak', function () {
 });
 
 test('customer lain tidak dapat membayar penyewaan bukan miliknya', function () {
+    Storage::fake('privat');
     Storage::fake('public');
     [, $pelanggan] = customerBayar();
     [$customerLain] = customerBayar();
@@ -136,6 +140,7 @@ test('customer lain tidak dapat membayar penyewaan bukan miliknya', function () 
 });
 
 test('penyewaan menunggu konfirmasi belum dapat dibayar', function () {
+    Storage::fake('privat');
     Storage::fake('public');
     [$customer, $pelanggan] = customerBayar();
     $penyewaan = penyewaanBayar($pelanggan, 'menunggu');

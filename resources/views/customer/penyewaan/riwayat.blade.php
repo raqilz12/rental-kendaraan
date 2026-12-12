@@ -817,7 +817,7 @@
                                                             <strong>Bukti Pembayaran:</strong>
 
                                                             <a
-                                                                href="{{ asset('storage/' . $bayar->bukti_pembayaran) }}"
+                                                                href="{{ route('customer.pembayaran.bukti.lihat', $bayar) }}"
                                                                 target="_blank"
                                                                 rel="noopener"
                                                                 class="proof-link">
