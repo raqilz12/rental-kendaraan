@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>RENTALKU — Penyewaan Kendaraan</title>
+    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; font-family: Arial, Helvetica, sans-serif; }
         body { min-height: 100vh; background: linear-gradient(135deg, #142b4a 0%, #1e40af 55%, #2563eb 100%); color: #1e293b; }
