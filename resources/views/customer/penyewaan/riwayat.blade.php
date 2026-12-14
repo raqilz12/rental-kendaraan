@@ -401,6 +401,9 @@
 
     <div class="nav-links">
         <a href="{{ route('customer.dashboard') }}">Dashboard</a>
+        <a href="{{ route('customer.rekomendasi.index') }}">Rekomendasi</a>
+        <a href="{{ route('customer.penyewaan.riwayat') }}">Riwayat Penyewaan</a>
+        <a href="{{ route('customer.profil.index') }}">Profil</a>
 
         <form method="POST" action="{{ route('logout') }}">
             @csrf

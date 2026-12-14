@@ -49,7 +49,7 @@
 <body>
     <nav class="navbar">
         <div class="logo">RENTAL<span>KU</span></div>
-        <a href="{{ route('customer.dashboard') }}">&larr; Kembali ke Dashboard</a>
+        <div style="display:flex;gap:18px;flex-wrap:wrap;"><a href="{{ route('customer.dashboard') }}">Dashboard</a><a href="{{ route('customer.rekomendasi.index') }}">Rekomendasi</a><a href="{{ route('customer.penyewaan.riwayat') }}">Riwayat Penyewaan</a><a href="{{ route('customer.profil.index') }}">Profil</a></div>
     </nav>
 
     <main class="container">

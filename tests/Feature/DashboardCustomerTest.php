@@ -109,7 +109,9 @@ test('dashboard menampilkan penyewaan aktif dan sisa tagihan milik sendiri saja'
         ->assertSee('Rp 300.000')
         ->assertSee('Rp 600.000')
         ->assertSee('Menunggu Verifikasi')
-        ->assertSee('Di dalam area')
+        ->assertDontSee('Informasi Akun')
+        ->assertDontSee('Pengembalian Terakhir')
+        ->assertDontSee('Di dalam area')
         ->assertDontSee('SW-MILIK-LAIN')
         ->assertDontSee('Kendaraan Rahasia Lain');
 });

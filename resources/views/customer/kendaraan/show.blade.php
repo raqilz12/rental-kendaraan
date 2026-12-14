@@ -48,7 +48,9 @@
         <div class="logo">RENTAL<span>KU</span></div>
         <div class="nav-right">
             <a href="{{ route('customer.dashboard') }}" class="nav-link">Dashboard</a>
+            <a href="{{ route('customer.rekomendasi.index') }}" class="nav-link">Rekomendasi</a>
             <a href="{{ route('customer.penyewaan.riwayat') }}" class="nav-link">Riwayat Penyewaan</a>
+            <a href="{{ route('customer.profil.index') }}" class="nav-link">Profil</a>
             <form method="POST" action="{{ route('logout') }}">
                 @csrf
                 <button type="submit" class="logout">Keluar</button>

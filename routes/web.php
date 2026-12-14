@@ -197,6 +197,12 @@ Route::middleware(['auth', 'role:customer'])
         Route::get('/dashboard', [CustomerController::class, 'dashboard'])
             ->name('dashboard');
 
+        Route::get('/profil', [CustomerController::class, 'profil'])
+            ->name('profil.index');
+
+        Route::put('/profil', [CustomerController::class, 'profilUpdate'])
+            ->middleware('throttle:10,1')->name('profil.update');
+
         Route::get('/rekomendasi', [RekomendasiController::class, 'index'])
             ->name('rekomendasi.index');
 
