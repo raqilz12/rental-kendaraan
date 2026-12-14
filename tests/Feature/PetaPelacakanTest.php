@@ -174,5 +174,5 @@ test('route kirim lokasi customer memakai throttle', function () {
     $route = Route::getRoutes()->getByName('customer.penyewaan.lokasi');
 
     expect($route)->not->toBeNull()
-        ->and($route->gatherMiddleware())->toContain('throttle:30,1');
+        ->and($route->gatherMiddleware())->toContain('throttle:12,1');
 });
