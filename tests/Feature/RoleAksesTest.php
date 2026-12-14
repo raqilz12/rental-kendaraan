@@ -281,7 +281,7 @@ test('petugas dapat membatalkan penyewaan yang menunggu', function () {
 test('petugas mencatat pembayaran, verifikasi dan hapus khusus admin owner', function () {
     $petugas = penggunaRole('petugas');
     $penyewaan = penyewaanRole(['status' => 'dikonfirmasi']);
-    $pembayaran = pembayaranRole($penyewaan);
+    $pembayaran = pembayaranRole($penyewaan, ['jumlah_bayar' => 400000]);
 
     $this->actingAs($petugas)
         ->get(route('admin.pembayaran.index'))
