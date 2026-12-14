@@ -67,7 +67,7 @@ function pembayaranRole(Penyewaan $penyewaan, array $ubah = []): Pembayaran
     ], $ubah));
 }
 
-test('petugas membuka dashboard petugas dengan statistik operasional', function () {
+test('petugas membuka dashboard petugas operasional sederhana', function () {
     $petugas = penggunaRole('petugas');
     kendaraanRole();
     kendaraanRole(['status' => 'disewa']);
@@ -77,13 +77,14 @@ test('petugas membuka dashboard petugas dengan statistik operasional', function 
     $this->actingAs($petugas)
         ->get(route('petugas.dashboard'))
         ->assertOk()
-        ->assertSee('Total Kendaraan')
-        ->assertSee('Kendaraan Tersedia')
-        ->assertSee('Kendaraan Disewa')
-        ->assertSee('Total Pelanggan')
-        ->assertSee('Penyewaan Perlu Diproses')
-        ->assertSee('Pengembalian Perlu Diperiksa')
-        ->assertSee('Aktivitas Operasional Terbaru');
+        ->assertSee('Petugas Operasional')
+        ->assertSee('Unit Tersedia')
+        ->assertSee('Unit Disewa')
+        ->assertSee('Unit Perawatan')
+        ->assertSee('Penyewaan Berlangsung')
+        ->assertSee('Tugas Hari Ini')
+        ->assertSee('Dokumentasi Belum Lengkap')
+        ->assertDontSee('Pendapatan');
 });
 
 test('petugas ditolak dari dashboard admin dan admin ditolak dari dashboard petugas', function () {
