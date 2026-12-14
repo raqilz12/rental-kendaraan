@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\AuditLog;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
@@ -56,8 +57,14 @@ class AuditLogLayanan
                     ? mb_substr($request->userAgent(), 0, 255)
                     : null,
             ]);
-        } catch (Throwable) {
-            // Audit bersifat pendukung; transaksi utama tetap berjalan.
+        } catch (Throwable $e) {
+            // Audit bersifat pendukung; transaksi utama tetap berjalan,
+            // tetapi kegagalannya dicatat agar tidak hilang diam-diam.
+            Log::warning('Audit log gagal dicatat', [
+                'aksi' => $aksi,
+                'modul' => $modul,
+                'error' => $e->getMessage(),
+            ]);
         }
     }
 

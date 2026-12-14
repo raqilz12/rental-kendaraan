@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Models\ChecklistSerahTerima;
+use App\Models\DokumentasiKendaraan;
 use App\Models\Kendaraan;
 use App\Models\Pelanggan;
 use App\Models\Penyewaan;
@@ -99,6 +101,14 @@ class PenyewaanLayanan
             $penyewaan = Penyewaan::query()
                 ->lockForUpdate()
                 ->findOrFail($penyewaan->id);
+
+            // Periksa ulang setelah lock: status bisa berubah oleh
+            // request lain di antara pemeriksaan awal dan transaksi.
+            if ($penyewaan->status !== 'menunggu') {
+                throw ValidationException::withMessages([
+                    'status' => 'Hanya penyewaan berstatus menunggu yang dapat diubah.',
+                ]);
+            }
 
             $pelanggan = Pelanggan::query()
                 ->lockForUpdate()
@@ -239,6 +249,17 @@ class PenyewaanLayanan
              */
             if ($aksi === 'mulai') {
 
+                // Kendaraan tidak diserahkan sebelum tanggal sewa;
+                // mulai lebih awal harus lewat perubahan jadwal resmi
+                // agar durasi dan total tetap sesuai yang dibayar.
+                if (now()->toDateString() < $penyewaan->tanggal_sewa->toDateString()) {
+                    throw ValidationException::withMessages([
+                        'status' =>
+                            'Penyewaan belum dapat dimulai sebelum tanggal sewa ('
+                            . $penyewaan->tanggal_sewa->format('d-m-Y') . ').',
+                    ]);
+                }
+
                 if ($kendaraan->status === 'perawatan') {
                     throw ValidationException::withMessages([
                         'kendaraan_id' =>
@@ -338,19 +359,39 @@ class PenyewaanLayanan
      */
     public function hapus(Penyewaan $penyewaan): void
     {
-        if ($penyewaan->status !== 'menunggu') {
-            throw ValidationException::withMessages([
-                'status' => 'Hanya penyewaan menunggu yang dapat dihapus.',
-            ]);
-        }
+        DB::transaction(function () use ($penyewaan) {
+            $penyewaan = Penyewaan::query()
+                ->lockForUpdate()
+                ->findOrFail($penyewaan->id);
 
-        if ($penyewaan->pembayaran()->exists()) {
-            throw ValidationException::withMessages([
-                'status' => 'Penyewaan yang sudah memiliki pembayaran tidak dapat dihapus.',
-            ]);
-        }
+            if ($penyewaan->status !== 'menunggu') {
+                throw ValidationException::withMessages([
+                    'status' => 'Hanya penyewaan menunggu yang dapat dihapus.',
+                ]);
+            }
 
-        $penyewaan->delete();
+            if ($penyewaan->pembayaran()->exists()) {
+                throw ValidationException::withMessages([
+                    'status' => 'Penyewaan yang sudah memiliki pembayaran tidak dapat dihapus.',
+                ]);
+            }
+
+            // Dokumentasi/checklist adalah bukti serah terima; jangan
+            // sampai terhapus cascade atau error FK mentah.
+            if (
+                DokumentasiKendaraan::query()
+                    ->where('penyewaan_id', $penyewaan->id)->exists()
+                || ChecklistSerahTerima::query()
+                    ->where('penyewaan_id', $penyewaan->id)->exists()
+            ) {
+                throw ValidationException::withMessages([
+                    'status' =>
+                        'Penyewaan yang sudah memiliki dokumentasi atau checklist tidak dapat dihapus.',
+                ]);
+            }
+
+            $penyewaan->delete();
+        });
     }
 
     /**

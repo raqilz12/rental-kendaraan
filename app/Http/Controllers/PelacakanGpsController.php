@@ -19,8 +19,8 @@ class PelacakanGpsController extends Controller
         $validated = $request->validate([
             'latitude' => ['required', 'numeric', 'between:-90,90'],
             'longitude' => ['required', 'numeric', 'between:-180,180'],
-            'kecepatan' => ['nullable', 'numeric', 'min:0'],
-            'akurasi' => ['nullable', 'numeric', 'min:0'],
+            'kecepatan' => ['nullable', 'numeric', 'min:0', 'max:300'],
+            'akurasi' => ['nullable', 'numeric', 'min:0', 'max:10000'],
         ]);
 
         $pelanggan = Auth::user()->pelanggan;

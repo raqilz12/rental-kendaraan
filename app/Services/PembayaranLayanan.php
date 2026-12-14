@@ -83,6 +83,15 @@ class PembayaranLayanan
                 ->lockForUpdate()
                 ->findOrFail($pembayaran->penyewaan_id);
 
+            // Periksa ulang setelah lock agar pembayaran yang baru
+            // terverifikasi request lain tidak tertimpa form lama.
+            if (! in_array($pembayaran->status_pembayaran, ['menunggu', 'menunggu_verifikasi'], true)) {
+                throw ValidationException::withMessages([
+                    'status_pembayaran' =>
+                        'Hanya pembayaran yang belum diverifikasi yang dapat diubah.',
+                ]);
+            }
+
             $jumlah = round((float) $data['jumlah_bayar'], 2);
 
             $this->pastikanBisaDicatat(
@@ -150,6 +159,13 @@ class PembayaranLayanan
                 ]);
             }
 
+            if ($penyewaan->status === 'dibatalkan') {
+                throw ValidationException::withMessages([
+                    'status_pembayaran' =>
+                        'Penyewaan sudah dibatalkan; pembayaran tidak dapat diverifikasi.',
+                ]);
+            }
+
             $terbayar = $this->nominal($penyewaan, ['berhasil']);
 
             $jumlah = round((float) $pembayaran->jumlah_bayar, 2);
@@ -201,17 +217,30 @@ class PembayaranLayanan
 
     public function hapus(Pembayaran $pembayaran): void
     {
-        if ($pembayaran->status_pembayaran === 'berhasil') {
-            throw ValidationException::withMessages([
-                'status_pembayaran' =>
-                    'Pembayaran yang sudah berhasil tidak dapat dihapus.',
-            ]);
-        }
+        DB::transaction(function () use ($pembayaran) {
+            $pembayaran = Pembayaran::query()
+                ->lockForUpdate()
+                ->findOrFail($pembayaran->id);
 
-        $this->hapusBerkas($pembayaran->bukti_pembayaran);
-        $this->hapusBerkas($pembayaran->qris_image);
+            if ($pembayaran->status_pembayaran === 'berhasil') {
+                throw ValidationException::withMessages([
+                    'status_pembayaran' =>
+                        'Pembayaran yang sudah berhasil tidak dapat dihapus.',
+                ]);
+            }
 
-        $pembayaran->delete();
+            $pathBukti = $pembayaran->bukti_pembayaran;
+            $pathQris = $pembayaran->qris_image;
+
+            $pembayaran->delete();
+
+            // File dihapus setelah commit agar rollback tidak
+            // meninggalkan database menunjuk file yang sudah hilang.
+            DB::afterCommit(function () use ($pathBukti, $pathQris) {
+                $this->hapusBerkas($pathBukti);
+                $this->hapusBerkas($pathQris);
+            });
+        });
     }
 
     public function sisaDapatDicatat(

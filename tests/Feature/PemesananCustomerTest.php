@@ -243,7 +243,11 @@ test('mulai sewa ditolak bila pembayaran belum lunas', function () {
 test('mulai sewa berhasil bila pembayaran berhasil sudah lunas', function () {
     $admin = User::factory()->create(['role' => 'admin']);
     $kendaraan = kendaraanBooking();
-    $penyewaan = penyewaanBooking($kendaraan, ['status' => 'dikonfirmasi']);
+    $penyewaan = penyewaanBooking($kendaraan, [
+        'status' => 'dikonfirmasi',
+        'tanggal_sewa' => now()->toDateString(),
+        'tanggal_rencana_kembali' => now()->addDays(2)->toDateString(),
+    ]);
 
     // Lunas boleh dari beberapa pembayaran berhasil.
     pembayaranBooking($penyewaan, ['jumlah_bayar' => 200000]);

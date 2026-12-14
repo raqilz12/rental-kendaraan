@@ -74,7 +74,8 @@ Route::middleware(['auth', 'role:admin'])
 
         // Laporan dan ekspor CSV khusus admin.
         Route::get('laporan', [LaporanController::class, 'index'])->name('laporan.index');
-        Route::get('laporan/ekspor/{jenis}', [LaporanController::class, 'ekspor'])->name('laporan.ekspor');
+        Route::get('laporan/ekspor/{jenis}', [LaporanController::class, 'ekspor'])
+            ->middleware('throttle:10,1')->name('laporan.ekspor');
 
         // Manajemen akun petugas khusus admin. Nama parameter
         // dipaksa {petugas} agar tidak diubah singularisasi
@@ -210,7 +211,7 @@ Route::middleware(['auth', 'role:customer'])
         Route::post('/kendaraan/{kendaraan}/pesan', [
             CustomerPenyewaanController::class,
             'store'
-        ])->name('penyewaan.store');
+        ])->middleware('throttle:10,1')->name('penyewaan.store');
 
         Route::get('/riwayat-penyewaan', [
             CustomerPenyewaanController::class,
@@ -220,12 +221,12 @@ Route::middleware(['auth', 'role:customer'])
         Route::post('/penyewaan/{penyewaan}/bayar', [
             CustomerPenyewaanController::class,
             'bayar'
-        ])->name('penyewaan.bayar');
+        ])->middleware('throttle:10,1')->name('penyewaan.bayar');
 
         Route::post('/pembayaran/{pembayaran}/bukti', [
             CustomerPenyewaanController::class,
             'unggahBukti'
-        ])->name('pembayaran.bukti');
+        ])->middleware('throttle:10,1')->name('pembayaran.bukti');
 
         // Customer hanya boleh membuka bukti pembayaran miliknya.
         Route::get('/pembayaran/{pembayaran}/bukti', [
@@ -238,7 +239,7 @@ Route::middleware(['auth', 'role:customer'])
         Route::post('/penyewaan/{penyewaan}/lokasi', [
             PelacakanGpsController::class,
             'simpanLokasi'
-        ])->middleware('throttle:30,1')->name('penyewaan.lokasi');
+        ])->middleware('throttle:12,1')->name('penyewaan.lokasi');
     });
 
 

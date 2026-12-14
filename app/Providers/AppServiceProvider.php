@@ -17,6 +17,8 @@ use App\Models\User;
 use App\Observers\AuditLogObserver;
 use App\Observers\NotifikasiWhatsappObserver;
 use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Facades\URL;
+use Illuminate\Validation\Rules\Password;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -35,6 +37,18 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Paginator::defaultView('pagination.rentalku');
+
+        if ($this->app->environment('production')) {
+            // Semua URL (aset, redirect, tautan email) memakai HTTPS.
+            URL::forceScheme('https');
+
+            // Password produksi lebih kuat dari bawaan min-8.
+            Password::defaults(fn () => Password::min(12)
+                ->letters()
+                ->numbers()
+                ->symbols()
+                ->uncompromised());
+        }
 
         // Audit log untuk model operasional. PelacakanGps sengaja
         // tidak diobservasi karena titik GPS masuk sangat sering

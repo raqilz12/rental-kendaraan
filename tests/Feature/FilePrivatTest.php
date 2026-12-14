@@ -130,7 +130,7 @@ test('admin petugas dan customer pemilik dapat membuka bukti, customer lain 404,
         ->assertRedirect(route('login'));
 });
 
-test('bukti lama di disk public tetap dapat dibuka lewat route privat', function () {
+test('bukti lama di disk public tidak dilayani sebelum dipindah ke privat', function () {
     Storage::fake('privat');
     Storage::fake('public');
     [, $pelanggan] = customerPrivat();
@@ -141,9 +141,11 @@ test('bukti lama di disk public tetap dapat dibuka lewat route privat', function
 
     $admin = User::factory()->create(['role' => 'admin']);
 
+    // Fallback public dicabut demi keamanan: jalankan
+    // rentalku:pindah-file-privat agar bukti lama pindah ke privat.
     $this->actingAs($admin)
         ->get(route('admin.pembayaran.bukti', $pembayaran))
-        ->assertOk();
+        ->assertNotFound();
 });
 
 test('bukti yang filenya hilang menghasilkan 404', function () {

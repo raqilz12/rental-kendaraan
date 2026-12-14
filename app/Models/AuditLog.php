@@ -33,6 +33,14 @@ class AuditLog extends Model
         'created_at' => 'datetime',
     ];
 
+    protected static function booted(): void
+    {
+        // Append-only ditegakkan model, bukan hanya konvensi:
+        // baris audit tidak dapat diubah atau dihapus lewat Eloquent.
+        static::updating(fn () => false);
+        static::deleting(fn () => false);
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

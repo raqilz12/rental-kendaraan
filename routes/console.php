@@ -11,4 +11,6 @@ Artisan::command('inspire', function () {
 // Pengingat pengembalian dibuat tiap pagi; staf yang membuka
 // WhatsApp dan menekan kirim dari menu Notifikasi WhatsApp.
 Schedule::command('rentalku:notifikasi-pengingat-pengembalian')
-    ->dailyAt('08:00');
+    ->dailyAt('08:00')
+    ->timezone('Asia/Jakarta');
+
