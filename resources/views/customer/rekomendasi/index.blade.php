@@ -110,14 +110,14 @@
         </section>
 
         <section class="card">
-            <h2 style="color:#142b4a; margin-bottom:14px;">Cara Skor Dihitung (total 100)</h2>
+            <h2 style="color:#142b4a; margin-bottom:14px;">Tips Memilih Kendaraan</h2>
             <div class="bobot">
-                <div><strong>Kapasitas — maks {{ $bobot['kapasitas'] }}</strong><br>Kapasitas pas dengan penumpang dapat skor tertinggi; kursi berlebih mengurangi skor bertahap. Kapasitas kurang tidak ditampilkan.</div>
-                <div><strong>Harga — maks {{ $bobot['harga'] }}</strong><br>Di bawah budget skor tinggi; melebihi budget turun tajam dan ditandai. Tanpa budget, yang termurah skornya tertinggi.</div>
-                <div><strong>Ketersediaan — maks {{ $bobot['ketersediaan'] }}</strong><br>Tanggal bebas bentrok dapat skor penuh; bentrok jadwal skornya 0 dan ditandai.</div>
-                <div><strong>Popularitas — maks {{ $bobot['popularitas'] }}</strong><br>Dari jumlah penyewaan yang pernah selesai dan berlangsung, dibandingkan kendaraan lain.</div>
+                <div><strong>Sesuaikan penumpang</strong><br>Pilih kapasitas yang pas untuk rombonganmu, tidak terlalu sempit dan tidak berlebihan.</div>
+                <div><strong>Atur budget harian</strong><br>Isi budget maksimum per hari supaya pilihan yang tampil sesuai kantongmu.</div>
+                <div><strong>Cek tanggal sewa</strong><br>Isi tanggal mulai dan selesai agar kendaraan yang bentrok jadwal langsung ditandai.</div>
+                <div><strong>Lihat yang terlaris</strong><br>Kendaraan yang sering disewa pelanggan lain biasanya jadi pilihan yang aman dan nyaman.</div>
             </div>
-            <p style="margin-top:14px; color:#64748b; font-size:14px;">Transmisi dan jenis yang dipilih menjadi filter: hanya kendaraan yang cocok yang dinilai. Kendaraan dalam perawatan tidak pernah direkomendasikan.</p>
+            <p style="margin-top:14px; color:#64748b; font-size:14px;">Kendaraan dalam perawatan tidak ditampilkan. Belum menemukan yang cocok? Hubungi kami lewat WhatsApp di halaman utama, kami bantu carikan unit yang tersedia.</p>
         </section>
 
         @if($hasil !== null)
