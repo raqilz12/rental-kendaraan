@@ -347,11 +347,18 @@
                 semuaBatas.push(lingkaran.getBounds().getSouthWest());
             });
 
-            if (markers.length === 1 && lingkaranZona.length === 0) {
-                peta.setView(markers[0].getLatLng(), 15);
-            } else if (semuaBatas.length > 0) {
-                peta.fitBounds(L.latLngBounds(semuaBatas), { padding: [40, 40] });
+            function aturTampilanPeta() {
+                peta.invalidateSize();
+                if (markers.length === 1 && lingkaranZona.length === 0) {
+                    peta.setView(markers[0].getLatLng(), 15);
+                } else if (semuaBatas.length > 0) {
+                    peta.fitBounds(L.latLngBounds(semuaBatas), { padding: [40, 40] });
+                }
             }
+
+            aturTampilanPeta();
+            window.addEventListener('load', aturTampilanPeta);
+            setTimeout(aturTampilanPeta, 300);
 
             document.querySelectorAll('[data-fokus-marker]').forEach(function (tombol) {
                 tombol.addEventListener('click', function () {
