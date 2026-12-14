@@ -118,7 +118,6 @@
     @php($menu = trim($__env->yieldContent('menu')))
     <aside class="sidebar">
         <div class="brand">RENTAL<span>KU</span></div>
-        <div class="menu-title">MENU UTAMA</div>
         
 <nav class="menu">
 
