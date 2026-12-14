@@ -133,8 +133,9 @@ test('staf membuka notifikasi tercatat dibuka dan redirect wa.me', function () {
         ->and($notifikasi->dibuka_pada)->not->toBeNull();
 });
 
-test('abaikan bekerja dan daftar tampil untuk staf', function () {
+test('abaikan oleh petugas dan daftar tampil untuk owner memantau', function () {
     $admin = User::factory()->create(['role' => 'admin']);
+    $petugas = User::factory()->create(['role' => 'petugas']);
     $penyewaan = penyewaanWa('dikonfirmasi');
     $notifikasi = NotifikasiWhatsappLayanan::penyewaanDikonfirmasi($penyewaan);
 
@@ -144,7 +145,15 @@ test('abaikan bekerja dan daftar tampil untuk staf', function () {
         ->assertSee('belum terkirim')
         ->assertSee($penyewaan->kode_penyewaan);
 
+    // Owner hanya memantau: aksi abaikan/buka khusus petugas.
     $this->actingAs($admin)
+        ->post(route('admin.notifikasi-whatsapp.abaikan', $notifikasi))
+        ->assertForbidden();
+    $this->actingAs($admin)
+        ->post(route('admin.notifikasi-whatsapp.buka', $notifikasi))
+        ->assertForbidden();
+
+    $this->actingAs($petugas)
         ->post(route('admin.notifikasi-whatsapp.abaikan', $notifikasi))
         ->assertRedirect();
 

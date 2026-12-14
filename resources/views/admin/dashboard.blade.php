@@ -22,7 +22,7 @@
 @section('content')
     <section class="welcome">
         <h2>Selamat Datang, {{ Auth::user()->name }}!</h2>
-        <p>Kelola penyewaan kendaraan dari data yang tersimpan di sistem.</p>
+        <p>Pantau operasional rental, verifikasi pembayaran, dan awasi kinerja petugas dari satu tempat.</p>
     </section>
 
     <section class="stats">
@@ -66,6 +66,20 @@
             <h2>{{ $stats['titik_gps_mencurigakan'] ?? 0 }}</h2>
             <p style="margin-top:8px;">
                 <a href="{{ route('admin.peta.index') }}" class="edit">Lihat Peta Pelacakan</a>
+            </p>
+        </div>
+        <div class="stat">
+            <p>Pembayaran Menunggu Verifikasi</p>
+            <h2>{{ $stats['pembayaran_menunggu_verifikasi'] ?? 0 }}</h2>
+            <p style="margin-top:8px;">
+                <a href="{{ route('admin.pembayaran.index', ['status' => 'menunggu_verifikasi']) }}" class="edit">Verifikasi Pembayaran</a>
+            </p>
+        </div>
+        <div class="stat">
+            <p>Penyewaan Menunggu Konfirmasi</p>
+            <h2>{{ $stats['penyewaan_menunggu_konfirmasi'] ?? 0 }}</h2>
+            <p style="margin-top:8px;">
+                <a href="{{ route('admin.penyewaan.index', ['status' => 'menunggu']) }}" class="edit">Pantau Penyewaan</a>
             </p>
         </div>
         <div class="stat">

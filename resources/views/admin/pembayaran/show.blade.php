@@ -9,7 +9,7 @@
         <div class="header">
             <h3>{{ $pembayaran->kode_pembayaran }}</h3>
             <div class="action">
-                @if(auth()->user()->role === 'admin' && in_array($pembayaran->status_pembayaran, ['menunggu', 'menunggu_verifikasi'], true))
+                @if(auth()->user()->role === 'petugas' && in_array($pembayaran->status_pembayaran, ['menunggu', 'menunggu_verifikasi'], true))
                     <a href="{{ route('admin.pembayaran.edit', $pembayaran) }}" class="btn">Edit</a>
                 @endif
                 <a href="{{ route('admin.pembayaran.index') }}" class="btn btn-muted">Kembali</a>

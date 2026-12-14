@@ -58,7 +58,9 @@
                         <div class="action">
                             @if($kolom['data'])
                                 <a href="{{ route('admin.dokumentasi.show', $kolom['data']) }}" class="edit">Detail</a>
+                                @if(auth()->user()->role === 'petugas')
                                 <a href="{{ route('admin.dokumentasi.edit', $kolom['data']) }}" class="edit">Ubah</a>
+                                @endif
                                 @if(auth()->user()->role === 'admin')
                                     <form method="POST" action="{{ route('admin.dokumentasi.destroy', $kolom['data']) }}"
                                           onsubmit="return confirm('Hapus dokumentasi {{ $kolom['jenis'] }} penyewaan beserta fotonya?')">
@@ -67,7 +69,7 @@
                                         <button type="submit" class="delete">Hapus</button>
                                     </form>
                                 @endif
-                            @elseif($kolom['boleh'])
+                            @elseif($kolom['boleh'] && auth()->user()->role === 'petugas')
                                 <a href="{{ route('admin.penyewaan.dokumentasi.create', [$penyewaan, 'jenis' => $kolom['jenis']]) }}" class="btn">
                                     + Buat Dokumentasi
                                 </a>

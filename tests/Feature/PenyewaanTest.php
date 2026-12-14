@@ -32,12 +32,12 @@ function buatKendaraan(array $ubah = []): Kendaraan
     ], $ubah));
 }
 
-test('admin membuat penyewaan dan total dihitung di server', function () {
-    $admin = User::factory()->create(['role' => 'admin']);
+test('petugas membuat penyewaan dan total dihitung di server', function () {
+    $petugas = User::factory()->create(['role' => 'petugas']);
     $pelanggan = buatPelanggan();
     $kendaraan = buatKendaraan();
 
-    $this->actingAs($admin)
+    $this->actingAs($petugas)
         ->post(route('admin.penyewaan.store'), [
             'pelanggan_id' => $pelanggan->id,
             'kendaraan_id' => $kendaraan->id,
@@ -60,18 +60,18 @@ test('admin membuat penyewaan dan total dihitung di server', function () {
 });
 
 test('periode penyewaan yang bertabrakan ditolak', function () {
-    $admin = User::factory()->create(['role' => 'admin']);
+    $petugas = User::factory()->create(['role' => 'petugas']);
     $pelanggan = buatPelanggan();
     $kendaraan = buatKendaraan();
 
-    $this->actingAs($admin)->post(route('admin.penyewaan.store'), [
+    $this->actingAs($petugas)->post(route('admin.penyewaan.store'), [
         'pelanggan_id' => $pelanggan->id,
         'kendaraan_id' => $kendaraan->id,
         'tanggal_sewa' => '2026-12-10',
         'tanggal_rencana_kembali' => '2026-12-12',
     ])->assertRedirect();
 
-    $this->actingAs($admin)
+    $this->actingAs($petugas)
         ->from(route('admin.penyewaan.create'))
         ->post(route('admin.penyewaan.store'), [
             'pelanggan_id' => $pelanggan->id,
@@ -86,11 +86,11 @@ test('periode penyewaan yang bertabrakan ditolak', function () {
 });
 
 test('mulai sewa mengubah status kendaraan menjadi disewa', function () {
-    $admin = User::factory()->create(['role' => 'admin']);
+    $petugas = User::factory()->create(['role' => 'petugas']);
     $pelanggan = buatPelanggan();
     $kendaraan = buatKendaraan();
 
-    $this->actingAs($admin)->post(route('admin.penyewaan.store'), [
+    $this->actingAs($petugas)->post(route('admin.penyewaan.store'), [
         'pelanggan_id' => $pelanggan->id,
         'kendaraan_id' => $kendaraan->id,
         'tanggal_sewa' => '2026-12-10',
@@ -99,7 +99,7 @@ test('mulai sewa mengubah status kendaraan menjadi disewa', function () {
 
     $penyewaan = Penyewaan::first();
 
-    $this->actingAs($admin)
+    $this->actingAs($petugas)
         ->post(route('admin.penyewaan.konfirmasi', $penyewaan))
         ->assertRedirect();
 
@@ -118,7 +118,7 @@ test('mulai sewa mengubah status kendaraan menjadi disewa', function () {
         'status_pembayaran' => 'berhasil',
     ]);
 
-    $this->actingAs($admin)
+    $this->actingAs($petugas)
         ->post(route('admin.penyewaan.mulai', $penyewaan))
         ->assertRedirect();
 

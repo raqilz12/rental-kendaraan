@@ -9,7 +9,7 @@
         <div class="header">
             <h3>{{ $penyewaan->kode_penyewaan }}</h3>
             <div class="action">
-                @if($penyewaan->status === 'menunggu')
+                @if($penyewaan->status === 'menunggu' && auth()->user()->role === 'petugas')
                     <a href="{{ route('admin.penyewaan.edit', $penyewaan) }}" class="btn">Edit</a>
                 @endif
                 <a href="{{ route('admin.penyewaan.dokumentasi.index', $penyewaan) }}" class="btn">Dokumentasi Kondisi</a>
@@ -41,6 +41,7 @@
         </dl>
 
         <div class="actions">
+            @if(auth()->user()->role === 'petugas')
             @if($penyewaan->status === 'menunggu')
                 <form method="POST" action="{{ route('admin.penyewaan.konfirmasi', $penyewaan) }}">
                     @csrf
@@ -65,6 +66,7 @@
 
             @if($penyewaan->status === 'berlangsung')
                 <a href="{{ route('admin.pengembalian.create', ['penyewaan_id' => $penyewaan->id]) }}" class="btn">Catat Pengembalian</a>
+            @endif
             @endif
         </div>
 

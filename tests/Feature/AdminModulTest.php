@@ -44,10 +44,11 @@ test('registrasi publik selalu menjadi customer', function () {
         ->toBeTrue();
 });
 
-test('admin dapat menambah pelanggan dan menolak nik tidak valid', function () {
+test('petugas dapat menambah pelanggan dan menolak nik tidak valid, admin memantau', function () {
     $admin = User::factory()->create(['role' => 'admin']);
+    $petugas = User::factory()->create(['role' => 'petugas']);
 
-    $this->actingAs($admin)
+    $this->actingAs($petugas)
         ->post(route('admin.pelanggan.store'), [
             'kode_pelanggan' => 'PLG-0001',
             'nama_lengkap' => 'Sari Melati',
@@ -58,7 +59,7 @@ test('admin dapat menambah pelanggan dan menolak nik tidak valid', function () {
         ])
         ->assertSessionHasErrors('nik');
 
-    $this->actingAs($admin)
+    $this->actingAs($petugas)
         ->post(route('admin.pelanggan.store'), [
             'kode_pelanggan' => 'PLG-0001',
             'nama_lengkap' => 'Sari Melati',

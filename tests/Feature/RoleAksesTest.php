@@ -67,7 +67,7 @@ function pembayaranRole(Penyewaan $penyewaan, array $ubah = []): Pembayaran
     ], $ubah));
 }
 
-test('petugas membuka dashboard petugas dengan statistik operasional', function () {
+test('petugas membuka dashboard petugas operasional sederhana', function () {
     $petugas = penggunaRole('petugas');
     kendaraanRole();
     kendaraanRole(['status' => 'disewa']);
@@ -77,13 +77,14 @@ test('petugas membuka dashboard petugas dengan statistik operasional', function 
     $this->actingAs($petugas)
         ->get(route('petugas.dashboard'))
         ->assertOk()
-        ->assertSee('Total Kendaraan')
-        ->assertSee('Kendaraan Tersedia')
-        ->assertSee('Kendaraan Disewa')
-        ->assertSee('Total Pelanggan')
-        ->assertSee('Penyewaan Perlu Diproses')
-        ->assertSee('Pengembalian Perlu Diperiksa')
-        ->assertSee('Aktivitas Operasional Terbaru');
+        ->assertSee('Petugas Operasional')
+        ->assertSee('Unit Tersedia')
+        ->assertSee('Unit Disewa')
+        ->assertSee('Unit Perawatan')
+        ->assertSee('Penyewaan Berlangsung')
+        ->assertSee('Tugas Hari Ini')
+        ->assertSee('Dokumentasi Belum Lengkap')
+        ->assertDontSee('Pendapatan');
 });
 
 test('petugas ditolak dari dashboard admin dan admin ditolak dari dashboard petugas', function () {
@@ -277,9 +278,10 @@ test('petugas dapat membatalkan penyewaan yang menunggu', function () {
     expect($penyewaan->fresh()->status)->toBe('dibatalkan');
 });
 
-test('petugas hanya melihat pembayaran dan verifikasi khusus admin', function () {
+test('petugas mencatat pembayaran, verifikasi dan hapus khusus admin owner', function () {
     $petugas = penggunaRole('petugas');
-    $pembayaran = pembayaranRole(penyewaanRole(['status' => 'dikonfirmasi']));
+    $penyewaan = penyewaanRole(['status' => 'dikonfirmasi']);
+    $pembayaran = pembayaranRole($penyewaan);
 
     $this->actingAs($petugas)
         ->get(route('admin.pembayaran.index'))
@@ -291,20 +293,27 @@ test('petugas hanya melihat pembayaran dan verifikasi khusus admin', function ()
 
     $this->actingAs($petugas)
         ->get(route('admin.pembayaran.create'))
-        ->assertForbidden();
+        ->assertOk();
 
+    // Tunai diterima di loket: langsung berhasil.
     $this->actingAs($petugas)
-        ->post(route('admin.pembayaran.store'), [])
-        ->assertForbidden();
+        ->post(route('admin.pembayaran.store'), [
+            'penyewaan_id' => $penyewaan->id,
+            'tanggal_pembayaran' => '2026-12-06 11:00:00',
+            'jumlah_bayar' => 100000,
+            'metode_pembayaran' => 'tunai',
+        ])
+        ->assertRedirect();
 
+    expect(Pembayaran::where('metode_pembayaran', 'tunai')->first()?->status_pembayaran)
+        ->toBe('berhasil');
+
+    // Edit hanya pembayaran yang belum berhasil (guard status existing).
     $this->actingAs($petugas)
         ->get(route('admin.pembayaran.edit', $pembayaran))
-        ->assertForbidden();
+        ->assertOk();
 
-    $this->actingAs($petugas)
-        ->put(route('admin.pembayaran.update', $pembayaran), [])
-        ->assertForbidden();
-
+    // Petugas tidak menyetujui catatannya sendiri.
     $this->actingAs($petugas)
         ->post(route('admin.pembayaran.verifikasi', $pembayaran))
         ->assertForbidden();
@@ -359,7 +368,7 @@ test('petugas dapat membuka dan memproses pengembalian', function () {
     expect($penyewaan->fresh()->status)->toBe('selesai');
 });
 
-test('admin tetap dapat membuka seluruh modul staf', function () {
+test('admin owner memantau modul operasional dan mengelola aset', function () {
     $admin = penggunaRole('admin');
     $kendaraan = kendaraanRole();
     $pelanggan = pelangganRole();
@@ -373,22 +382,78 @@ test('admin tetap dapat membuka seluruh modul staf', function () {
         route('admin.kendaraan.show', $kendaraan),
         route('admin.kendaraan.edit', $kendaraan),
         route('admin.pelanggan.index'),
-        route('admin.pelanggan.create'),
         route('admin.pelanggan.show', $pelanggan),
-        route('admin.pelanggan.edit', $pelanggan),
         route('admin.penyewaan.index'),
-        route('admin.penyewaan.create'),
         route('admin.penyewaan.show', $penyewaan),
-        route('admin.penyewaan.edit', $penyewaan),
         route('admin.pembayaran.index'),
-        route('admin.pembayaran.create'),
         route('admin.pembayaran.show', $pembayaran),
-        route('admin.pembayaran.edit', $pembayaran),
         route('admin.pengembalian.index'),
-        route('admin.pengembalian.create'),
+        route('admin.notifikasi-whatsapp.index'),
+        route('admin.peta.index'),
+        route('admin.geofence.index'),
+        route('admin.laporan.index'),
+        route('admin.audit-log.index'),
     ] as $url) {
         $this->actingAs($admin)->get($url)->assertOk();
     }
+});
+
+test('admin owner ditolak menginput data operasional', function () {
+    $admin = penggunaRole('admin');
+    $pelanggan = pelangganRole();
+    $penyewaan = penyewaanRole();
+    $pembayaran = pembayaranRole($penyewaan);
+
+    foreach ([
+        route('admin.pelanggan.create'),
+        route('admin.pelanggan.edit', $pelanggan),
+        route('admin.penyewaan.create'),
+        route('admin.penyewaan.edit', $penyewaan),
+        route('admin.pembayaran.create'),
+        route('admin.pembayaran.edit', $pembayaran),
+        route('admin.pengembalian.create'),
+        route('admin.penyewaan.dokumentasi.create', $penyewaan),
+        route('admin.penyewaan.checklist.create', $penyewaan),
+    ] as $url) {
+        $this->actingAs($admin)->get($url)->assertForbidden();
+    }
+
+    $this->actingAs($admin)
+        ->post(route('admin.pelanggan.store'), [])
+        ->assertForbidden();
+    $this->actingAs($admin)
+        ->post(route('admin.penyewaan.store'), [])
+        ->assertForbidden();
+    $this->actingAs($admin)
+        ->getJson(route('admin.penyewaan.hitung'))
+        ->assertForbidden();
+    $this->actingAs($admin)
+        ->post(route('admin.penyewaan.konfirmasi', $penyewaan))
+        ->assertForbidden();
+    $this->actingAs($admin)
+        ->post(route('admin.penyewaan.mulai', $penyewaan))
+        ->assertForbidden();
+    $this->actingAs($admin)
+        ->post(route('admin.penyewaan.batal', $penyewaan))
+        ->assertForbidden();
+    $this->actingAs($admin)
+        ->post(route('admin.pembayaran.store'), [])
+        ->assertForbidden();
+    $this->actingAs($admin)
+        ->put(route('admin.pembayaran.update', $pembayaran), [])
+        ->assertForbidden();
+    $this->actingAs($admin)
+        ->post(route('admin.pengembalian.store'), [])
+        ->assertForbidden();
+    $this->actingAs($admin)
+        ->post(route('admin.penyewaan.dokumentasi.store', $penyewaan), [])
+        ->assertForbidden();
+    $this->actingAs($admin)
+        ->post(route('admin.penyewaan.checklist.store', $penyewaan), [])
+        ->assertForbidden();
+
+    expect($penyewaan->fresh()->status)->toBe('menunggu')
+        ->and($pembayaran->fresh()->status_pembayaran)->toBe('menunggu');
 });
 
 test('customer ditolak dari seluruh area staf', function () {

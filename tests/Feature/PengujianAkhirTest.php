@@ -100,14 +100,14 @@ test('gps ditolak bila penyewaan belum berlangsung', function () {
 });
 
 test('pengembalian terlambat menghitung denda dan kendaraan kembali tersedia', function () {
-    $admin = User::factory()->create(['role' => 'admin']);
+    $petugas = User::factory()->create(['role' => 'petugas']);
     [, $pelanggan] = customerAkhir();
     $kendaraan = kendaraanAkhir();
     // Rencana kembali 12 Desember, dikembalikan 14 Desember:
     // terlambat 2 hari x Rp300.000 = denda Rp600.000.
     $penyewaan = penyewaanAkhir($pelanggan, $kendaraan);
 
-    $this->actingAs($admin)
+    $this->actingAs($petugas)
         ->post(route('admin.pengembalian.store'), [
             'penyewaan_id' => $penyewaan->id,
             'tanggal_pengembalian' => '2026-12-14',

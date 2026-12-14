@@ -65,7 +65,9 @@
                         <h3>{{ $kolom['judul'] }}</h3>
                         <div class="action">
                             @if($kolom['data'])
+                                @if(auth()->user()->role === 'petugas')
                                 <a href="{{ route('admin.checklist.edit', $kolom['data']) }}" class="edit">Ubah</a>
+                                @endif
                                 @if(auth()->user()->role === 'admin')
                                     <form method="POST" action="{{ route('admin.checklist.destroy', $kolom['data']) }}"
                                           onsubmit="return confirm('Hapus checklist {{ $kolom['jenis'] }} penyewaan beserta tanda tangannya?')">
@@ -74,7 +76,7 @@
                                         <button type="submit" class="delete">Hapus</button>
                                     </form>
                                 @endif
-                            @elseif($kolom['boleh'])
+                            @elseif($kolom['boleh'] && auth()->user()->role === 'petugas')
                                 <a href="{{ route('admin.penyewaan.checklist.create', [$penyewaan, 'jenis' => $kolom['jenis']]) }}" class="btn">
                                     + Buat Checklist
                                 </a>

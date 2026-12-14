@@ -56,7 +56,7 @@ test('halaman publik membawa header keamanan', function () {
 });
 
 test('penyewaan tidak dapat dimulai sebelum tanggal sewa', function () {
-    $admin = User::factory()->create(['role' => 'admin']);
+    $petugas = User::factory()->create(['role' => 'petugas']);
     $kendaraan = kendaraanPraHosting();
     $penyewaan = penyewaanPraHosting($kendaraan);
 
@@ -69,7 +69,7 @@ test('penyewaan tidak dapat dimulai sebelum tanggal sewa', function () {
         'status_pembayaran' => 'berhasil',
     ]);
 
-    $this->actingAs($admin)
+    $this->actingAs($petugas)
         ->from(route('admin.penyewaan.show', $penyewaan))
         ->post(route('admin.penyewaan.mulai', $penyewaan))
         ->assertSessionHasErrors('status');

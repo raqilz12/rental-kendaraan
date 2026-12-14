@@ -8,7 +8,9 @@
     <section class="content">
         <div class="header">
             <h3>Riwayat Penyewaan</h3>
-            <a href="{{ route('admin.penyewaan.create') }}" class="btn">+ Buat Penyewaan</a>
+            @if(auth()->user()->role === 'petugas')
+                <a href="{{ route('admin.penyewaan.create') }}" class="btn">+ Buat Penyewaan</a>
+            @endif
         </div>
 
         <form method="GET" action="{{ route('admin.penyewaan.index') }}" class="filters">
@@ -53,8 +55,10 @@
                                 <div class="action">
                                     <a href="{{ route('admin.penyewaan.show', $item) }}" class="edit">Detail</a>
                                     <a href="{{ route('admin.penyewaan.dokumentasi.index', $item) }}" class="edit">Dokumentasi Kondisi</a>
-                                    @if($item->status === 'menunggu')
+                                    @if($item->status === 'menunggu' && auth()->user()->role === 'petugas')
                                         <a href="{{ route('admin.penyewaan.edit', $item) }}" class="edit">Edit</a>
+                                    @endif
+                                    @if($item->status === 'menunggu')
                                         @if(auth()->user()->role === 'admin')
                                         <form action="{{ route('admin.penyewaan.destroy', $item) }}" method="POST" onsubmit="return confirm('Hapus penyewaan menunggu ini?')">
                                             @csrf

@@ -38,10 +38,17 @@ Route::middleware('auth')->group(function () {
 });
 
 // Halaman staf. Nama route dan URL dipertahankan seperti sebelumnya,
-// hanya pembagian hak aksesnya yang dirapikan per modul.
+// hanya pembagian hak aksesnya yang ditegaskan per peran:
 //
-// Khusus admin: dashboard admin, kelola kendaraan selain lihat,
-// hapus data, dan seluruh pengelolaan/verifikasi pembayaran.
+// - Petugas lapangan menginput dan menjalankan operasional: pelanggan,
+//   penyewaan, pencatatan pembayaran manual, pengembalian, dokumentasi
+//   kondisi, checklist serah terima, dan pengiriman notifikasi WhatsApp.
+// - Admin berperan sebagai owner: memantau data operasional (lihat saja),
+//   memverifikasi/menolak pembayaran, mengelola kendaraan, akun petugas,
+//   QRIS merchant, zona geofence, laporan, audit log, dan menghapus data
+//   sebagai koreksi. Admin tidak menginput data operasional.
+
+// Khusus admin/owner: pantau, setujui, kelola aset & pengaturan.
 Route::middleware(['auth', 'role:admin'])
     ->prefix('admin')
     ->name('admin.')
@@ -55,10 +62,12 @@ Route::middleware(['auth', 'role:admin'])
         Route::resource('penyewaan', PenyewaanController::class)
             ->only(['destroy']);
 
+        // Verifikasi pembayaran khusus owner: petugas yang mencatat
+        // pembayaran tidak menyetujui catatannya sendiri.
         Route::post('pembayaran/{pembayaran}/verifikasi', [PembayaranController::class, 'verifikasi'])->name('pembayaran.verifikasi');
         Route::post('pembayaran/{pembayaran}/tolak', [PembayaranController::class, 'tolak'])->name('pembayaran.tolak');
         Route::resource('pembayaran', PembayaranController::class)
-            ->except(['index', 'show']);
+            ->only(['destroy']);
 
         // Kelola zona geofence hanya admin (petugas hanya melihat).
         Route::post('geofence/{geofence}/toggle-aktif', [GeofenceController::class, 'toggleAktif'])
@@ -98,16 +107,14 @@ Route::middleware(['auth', 'role:admin'])
             ->name('checklist.destroy');
     });
 
-// Admin & petugas (operasional): petugas melihat kendaraan dan pembayaran,
-// mengelola pelanggan dan penyewaan, serta memproses pengembalian.
-Route::middleware(['auth', 'role:admin,petugas'])
+// Khusus petugas lapangan: input dan proses operasional.
+// Admin/owner ditolak (403) dari seluruh route ini.
+Route::middleware(['auth', 'role:petugas'])
     ->prefix('admin')
     ->name('admin.')
     ->group(function () {
-        Route::resource('kendaraan', KendaraanController::class)
-            ->only(['index', 'show']);
         Route::resource('pelanggan', PelangganController::class)
-            ->except(['destroy']);
+            ->only(['create', 'store', 'edit', 'update']);
 
         // hitung harus didefinisikan sebelum resource agar tidak
         // tertangkap route penyewaan/{penyewaan} (show).
@@ -116,8 +123,56 @@ Route::middleware(['auth', 'role:admin,petugas'])
         Route::post('penyewaan/{penyewaan}/mulai', [PenyewaanController::class, 'mulai'])->name('penyewaan.mulai');
         Route::post('penyewaan/{penyewaan}/batal', [PenyewaanController::class, 'batal'])->name('penyewaan.batal');
         Route::resource('penyewaan', PenyewaanController::class)
-            ->except(['destroy']);
+            ->only(['create', 'store', 'edit', 'update']);
 
+        // Pencatatan pembayaran manual di loket oleh petugas:
+        // tunai langsung berhasil, transfer/e-wallet/QRIS manual
+        // menunggu verifikasi owner.
+        Route::resource('pembayaran', PembayaranController::class)
+            ->only(['create', 'store', 'edit', 'update']);
+
+        Route::get('pengembalian/create', [PengembalianController::class, 'create'])->name('pengembalian.create');
+        Route::post('pengembalian', [PengembalianController::class, 'store'])->name('pengembalian.store');
+
+        // Dokumentasi kondisi armada per penyewaan (petugas).
+        Route::get('penyewaan/{penyewaan}/dokumentasi/create', [DokumentasiKendaraanController::class, 'create'])
+            ->name('penyewaan.dokumentasi.create');
+        Route::post('penyewaan/{penyewaan}/dokumentasi', [DokumentasiKendaraanController::class, 'store'])
+            ->name('penyewaan.dokumentasi.store');
+        Route::get('dokumentasi/{dokumentasi}/edit', [DokumentasiKendaraanController::class, 'edit'])
+            ->name('dokumentasi.edit');
+        Route::put('dokumentasi/{dokumentasi}', [DokumentasiKendaraanController::class, 'update'])
+            ->name('dokumentasi.update');
+
+        // Checklist serah terima per penyewaan (petugas).
+        Route::get('penyewaan/{penyewaan}/checklist/create', [ChecklistSerahTerimaController::class, 'create'])
+            ->name('penyewaan.checklist.create');
+        Route::post('penyewaan/{penyewaan}/checklist', [ChecklistSerahTerimaController::class, 'store'])
+            ->name('penyewaan.checklist.store');
+        Route::get('checklist/{checklist}/edit', [ChecklistSerahTerimaController::class, 'edit'])
+            ->name('checklist.edit');
+        Route::put('checklist/{checklist}', [ChecklistSerahTerimaController::class, 'update'])
+            ->name('checklist.update');
+
+        // Pengiriman notifikasi WhatsApp wa.me oleh petugas.
+        Route::post('notifikasi-whatsapp/{notifikasi}/buka', [NotifikasiWhatsappController::class, 'buka'])
+            ->name('notifikasi-whatsapp.buka');
+        Route::post('notifikasi-whatsapp/{notifikasi}/abaikan', [NotifikasiWhatsappController::class, 'abaikan'])
+            ->name('notifikasi-whatsapp.abaikan');
+    });
+
+// Admin & petugas (lihat saja): owner memantau data operasional,
+// petugas membuka data yang sama untuk bekerja.
+Route::middleware(['auth', 'role:admin,petugas'])
+    ->prefix('admin')
+    ->name('admin.')
+    ->group(function () {
+        Route::resource('kendaraan', KendaraanController::class)
+            ->only(['index', 'show']);
+        Route::resource('pelanggan', PelangganController::class)
+            ->only(['index', 'show']);
+        Route::resource('penyewaan', PenyewaanController::class)
+            ->only(['index', 'show']);
         Route::resource('pembayaran', PembayaranController::class)
             ->only(['index', 'show']);
 
@@ -127,50 +182,25 @@ Route::middleware(['auth', 'role:admin,petugas'])
             ->name('pembayaran.bukti');
 
         Route::get('pengembalian', [PengembalianController::class, 'index'])->name('pengembalian.index');
-        Route::get('pengembalian/create', [PengembalianController::class, 'create'])->name('pengembalian.create');
-        Route::post('pengembalian', [PengembalianController::class, 'store'])->name('pengembalian.store');
         Route::get('pengembalian/{pengembalian}', [PengembalianController::class, 'show'])->name('pengembalian.show');
 
-        // Dokumentasi kondisi armada per penyewaan (admin & petugas).
         Route::get('penyewaan/{penyewaan}/dokumentasi', [DokumentasiKendaraanController::class, 'index'])
             ->name('penyewaan.dokumentasi.index');
-        Route::get('penyewaan/{penyewaan}/dokumentasi/create', [DokumentasiKendaraanController::class, 'create'])
-            ->name('penyewaan.dokumentasi.create');
-        Route::post('penyewaan/{penyewaan}/dokumentasi', [DokumentasiKendaraanController::class, 'store'])
-            ->name('penyewaan.dokumentasi.store');
         Route::get('dokumentasi/{dokumentasi}', [DokumentasiKendaraanController::class, 'show'])
             ->name('dokumentasi.show');
-        Route::get('dokumentasi/{dokumentasi}/edit', [DokumentasiKendaraanController::class, 'edit'])
-            ->name('dokumentasi.edit');
-        Route::put('dokumentasi/{dokumentasi}', [DokumentasiKendaraanController::class, 'update'])
-            ->name('dokumentasi.update');
         // Foto dokumentasi privat untuk admin & petugas.
         Route::get('dokumentasi/{dokumentasi}/foto/{posisi}', [FilePrivatController::class, 'fotoDokumentasi'])
             ->name('dokumentasi-kendaraan.foto');
 
-        // Checklist serah terima per penyewaan (admin & petugas),
-        // melengkapi dokumentasi foto kondisi.
         Route::get('penyewaan/{penyewaan}/checklist', [ChecklistSerahTerimaController::class, 'index'])
             ->name('penyewaan.checklist.index');
-        Route::get('penyewaan/{penyewaan}/checklist/create', [ChecklistSerahTerimaController::class, 'create'])
-            ->name('penyewaan.checklist.create');
-        Route::post('penyewaan/{penyewaan}/checklist', [ChecklistSerahTerimaController::class, 'store'])
-            ->name('penyewaan.checklist.store');
-        Route::get('checklist/{checklist}/edit', [ChecklistSerahTerimaController::class, 'edit'])
-            ->name('checklist.edit');
-        Route::put('checklist/{checklist}', [ChecklistSerahTerimaController::class, 'update'])
-            ->name('checklist.update');
         // Tanda tangan checklist privat untuk admin & petugas.
         Route::get('checklist/{checklist}/tanda-tangan', [FilePrivatController::class, 'tandaTanganChecklist'])
             ->name('checklist.tanda-tangan');
 
-        // Notifikasi WhatsApp wa.me siap kirim (admin & petugas).
+        // Owner memantau status notifikasi; pengiriman oleh petugas.
         Route::get('notifikasi-whatsapp', [NotifikasiWhatsappController::class, 'index'])
             ->name('notifikasi-whatsapp.index');
-        Route::post('notifikasi-whatsapp/{notifikasi}/buka', [NotifikasiWhatsappController::class, 'buka'])
-            ->name('notifikasi-whatsapp.buka');
-        Route::post('notifikasi-whatsapp/{notifikasi}/abaikan', [NotifikasiWhatsappController::class, 'abaikan'])
-            ->name('notifikasi-whatsapp.abaikan');
 
         // Zona geofence: petugas hanya melihat daftar dan detail.
         Route::resource('geofence', GeofenceController::class)

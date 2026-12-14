@@ -22,7 +22,9 @@
                 {{ $dokumentasi->kendaraan->nama_kendaraan ?? '-' }}
                 ({{ $dokumentasi->kendaraan->nomor_polisi ?? '-' }})</h3>
             <div class="action">
-                <a href="{{ route('admin.dokumentasi.edit', $dokumentasi) }}" class="btn">Ubah</a>
+                @if(auth()->user()->role === 'petugas')
+                    <a href="{{ route('admin.dokumentasi.edit', $dokumentasi) }}" class="btn">Ubah</a>
+                @endif
                 <a href="{{ route('admin.penyewaan.dokumentasi.index', $dokumentasi->penyewaan_id) }}" class="btn btn-muted">
                     Perbandingan Sebelum/Sesudah
                 </a>

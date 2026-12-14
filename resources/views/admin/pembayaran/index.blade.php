@@ -8,7 +8,7 @@
     <section class="content">
         <div class="header">
             <h3>Riwayat Pembayaran</h3>
-            @if(auth()->user()->role === 'admin')
+            @if(auth()->user()->role === 'petugas')
                 <a href="{{ route('admin.pembayaran.create') }}" class="btn">+ Catat Pembayaran</a>
             @endif
         </div>
@@ -24,8 +24,8 @@
             </select>
             <select name="status">
                 <option value="">Semua status</option>
-                @foreach(['menunggu', 'berhasil', 'ditolak'] as $status)
-                    <option value="{{ $status }}" @selected(request('status') === $status)>{{ ucfirst($status) }}</option>
+                @foreach(['menunggu', 'menunggu_verifikasi', 'berhasil', 'ditolak'] as $status)
+                    <option value="{{ $status }}" @selected(request('status') === $status)>{{ ['menunggu' => 'Menunggu', 'menunggu_verifikasi' => 'Menunggu Verifikasi', 'berhasil' => 'Berhasil', 'ditolak' => 'Ditolak'][$status] }}</option>
                 @endforeach
             </select>
             <button type="submit" class="btn">Cari</button>
@@ -67,7 +67,7 @@
                             <td>
                                 <div class="action">
                                     <a href="{{ route('admin.pembayaran.show', $item) }}" class="edit">Detail</a>
-                                    @if(auth()->user()->role === 'admin' && in_array($item->status_pembayaran, ['menunggu', 'menunggu_verifikasi'], true))
+                                    @if(auth()->user()->role === 'petugas' && in_array($item->status_pembayaran, ['menunggu', 'menunggu_verifikasi'], true))
                                         <a href="{{ route('admin.pembayaran.edit', $item) }}" class="edit">Edit</a>
                                     @endif
                                     @if(auth()->user()->role === 'admin' && $item->status_pembayaran !== 'berhasil')

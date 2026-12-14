@@ -8,7 +8,9 @@
     <section class="content">
         <div class="header">
             <h3>Riwayat Pengembalian</h3>
-            <a href="{{ route('admin.pengembalian.create') }}" class="btn">+ Catat Pengembalian</a>
+            @if(auth()->user()->role === 'petugas')
+                <a href="{{ route('admin.pengembalian.create') }}" class="btn">+ Catat Pengembalian</a>
+            @endif
         </div>
 
         <form method="GET" action="{{ route('admin.pengembalian.index') }}" class="filters">

@@ -24,11 +24,12 @@ function buatPenyewaanBayar(array $ubah = []): Penyewaan
     ], $ubah));
 }
 
-test('pembayaran tunai langsung berhasil dan masuk pendapatan', function () {
+test('pembayaran tunai dicatat petugas langsung berhasil dan masuk pendapatan', function () {
     $admin = User::factory()->create(['role' => 'admin']);
+    $petugas = User::factory()->create(['role' => 'petugas']);
     $penyewaan = buatPenyewaanBayar();
 
-    $this->actingAs($admin)
+    $this->actingAs($petugas)
         ->post(route('admin.pembayaran.store'), [
             'penyewaan_id' => $penyewaan->id,
             'tanggal_pembayaran' => '2026-12-06 10:00:00',
@@ -48,13 +49,14 @@ test('pembayaran tunai langsung berhasil dan masuk pendapatan', function () {
         ->assertSee('200.000');
 });
 
-test('bukti transfer menunggu verifikasi sampai admin memverifikasi', function () {
+test('bukti transfer dicatat petugas menunggu verifikasi sampai admin memverifikasi', function () {
     Storage::fake('privat');
     Storage::fake('public');
     $admin = User::factory()->create(['role' => 'admin']);
+    $petugas = User::factory()->create(['role' => 'petugas']);
     $penyewaan = buatPenyewaanBayar();
 
-    $this->actingAs($admin)
+    $this->actingAs($petugas)
         ->post(route('admin.pembayaran.store'), [
             'penyewaan_id' => $penyewaan->id,
             'tanggal_pembayaran' => '2026-12-06 11:00:00',
@@ -80,10 +82,10 @@ test('bukti transfer menunggu verifikasi sampai admin memverifikasi', function (
 });
 
 test('jumlah bayar yang melebihi sisa tagihan ditolak', function () {
-    $admin = User::factory()->create(['role' => 'admin']);
+    $petugas = User::factory()->create(['role' => 'petugas']);
     $penyewaan = buatPenyewaanBayar();
 
-    $this->actingAs($admin)
+    $this->actingAs($petugas)
         ->from(route('admin.pembayaran.create'))
         ->post(route('admin.pembayaran.store'), [
             'penyewaan_id' => $penyewaan->id,
@@ -97,12 +99,11 @@ test('jumlah bayar yang melebihi sisa tagihan ditolak', function () {
     expect(Pembayaran::count())->toBe(0);
 });
 
-test('transfer tanpa bukti ditolak dan petugas hanya bisa melihat pembayaran', function () {
-    $admin = User::factory()->create(['role' => 'admin']);
+test('transfer tanpa bukti ditolak, petugas mencatat pembayaran, verifikasi khusus admin', function () {
     $petugas = User::factory()->create(['role' => 'petugas']);
     $penyewaan = buatPenyewaanBayar();
 
-    $this->actingAs($admin)
+    $this->actingAs($petugas)
         ->from(route('admin.pembayaran.create'))
         ->post(route('admin.pembayaran.store'), [
             'penyewaan_id' => $penyewaan->id,
@@ -130,17 +131,18 @@ test('transfer tanpa bukti ditolak dan petugas hanya bisa melihat pembayaran', f
         ->get(route('admin.pembayaran.show', $bayar))
         ->assertOk();
 
-    // ...tetapi verifikasi QRIS dan pengelolaan pembayaran khusus admin.
+    // Petugas boleh membuka form pencatatan pembayaran...
+    $this->actingAs($petugas)
+        ->get(route('admin.pembayaran.create'))
+        ->assertOk();
+
+    // ...tetapi verifikasi dan penolakan pembayaran khusus admin/owner.
     $this->actingAs($petugas)
         ->post(route('admin.pembayaran.verifikasi', $bayar))
         ->assertForbidden();
 
     $this->actingAs($petugas)
         ->post(route('admin.pembayaran.tolak', $bayar))
-        ->assertForbidden();
-
-    $this->actingAs($petugas)
-        ->get(route('admin.pembayaran.create'))
         ->assertForbidden();
 
     expect($bayar->fresh()->status_pembayaran)->toBe('menunggu');

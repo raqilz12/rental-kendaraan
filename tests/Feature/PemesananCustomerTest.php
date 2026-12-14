@@ -194,12 +194,12 @@ test('kendaraan yang sedang disewa dapat dipesan untuk periode yang tidak bertab
 });
 
 test('konfirmasi tidak menghalangi pemesanan periode lain yang tidak bertabrakan', function () {
-    $admin = User::factory()->create(['role' => 'admin']);
+    $petugas = User::factory()->create(['role' => 'petugas']);
     $customer = customerBooking();
     $kendaraan = kendaraanBooking();
     $penyewaan = penyewaanBooking($kendaraan);
 
-    $this->actingAs($admin)
+    $this->actingAs($petugas)
         ->post(route('admin.penyewaan.konfirmasi', $penyewaan))
         ->assertRedirect();
 
@@ -219,7 +219,7 @@ test('konfirmasi tidak menghalangi pemesanan periode lain yang tidak bertabrakan
 });
 
 test('mulai sewa ditolak bila pembayaran belum lunas', function () {
-    $admin = User::factory()->create(['role' => 'admin']);
+    $petugas = User::factory()->create(['role' => 'petugas']);
     $kendaraan = kendaraanBooking();
     $penyewaan = penyewaanBooking($kendaraan, ['status' => 'dikonfirmasi']);
 
@@ -230,7 +230,7 @@ test('mulai sewa ditolak bila pembayaran belum lunas', function () {
         'status_pembayaran' => 'menunggu',
     ]);
 
-    $this->actingAs($admin)
+    $this->actingAs($petugas)
         ->from(route('admin.penyewaan.show', $penyewaan))
         ->post(route('admin.penyewaan.mulai', $penyewaan))
         ->assertRedirect(route('admin.penyewaan.show', $penyewaan))
@@ -241,7 +241,7 @@ test('mulai sewa ditolak bila pembayaran belum lunas', function () {
 });
 
 test('mulai sewa berhasil bila pembayaran berhasil sudah lunas', function () {
-    $admin = User::factory()->create(['role' => 'admin']);
+    $petugas = User::factory()->create(['role' => 'petugas']);
     $kendaraan = kendaraanBooking();
     $penyewaan = penyewaanBooking($kendaraan, [
         'status' => 'dikonfirmasi',
@@ -253,7 +253,7 @@ test('mulai sewa berhasil bila pembayaran berhasil sudah lunas', function () {
     pembayaranBooking($penyewaan, ['jumlah_bayar' => 200000]);
     pembayaranBooking($penyewaan, ['jumlah_bayar' => 400000]);
 
-    $this->actingAs($admin)
+    $this->actingAs($petugas)
         ->post(route('admin.penyewaan.mulai', $penyewaan))
         ->assertRedirect()
         ->assertSessionHas('success');

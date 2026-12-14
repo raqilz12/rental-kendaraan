@@ -73,7 +73,7 @@
                                     @endif
                                 </td>
                                 <td>
-                                    @if($item->status === 'menunggu')
+                                    @if($item->status === 'menunggu' && auth()->user()->role === 'petugas')
                                         <form method="POST" target="_blank"
                                               action="{{ route('admin.notifikasi-whatsapp.buka', $item) }}">
                                             @csrf
@@ -84,7 +84,7 @@
                                             @csrf
                                             <button type="submit" class="btn btn-muted">Abaikan</button>
                                         </form>
-                                    @elseif($item->status === 'sudah_dibuka')
+                                    @elseif($item->status === 'sudah_dibuka' && auth()->user()->role === 'petugas')
                                         <a href="{{ $item->tautanWa() }}" target="_blank" rel="noopener"
                                            class="btn btn-muted">Buka Lagi</a>
                                     @endif

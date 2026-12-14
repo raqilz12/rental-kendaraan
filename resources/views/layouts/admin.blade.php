@@ -124,7 +124,7 @@
 
     @if(Auth::user()->role === 'admin')
 
-        <div class="menu-title">MENU ADMIN</div>
+        <div class="menu-title">MENU OWNER</div>
 
         <a href="{{ route('admin.dashboard') }}"
            @class(['active' => $menu === 'dashboard'])>
@@ -265,7 +265,7 @@
             <h2>@yield('heading')</h2>
             <div class="profile">
                 {{ Auth::user()->name }} |
-                {{ Auth::user()->role === 'admin' ? 'Administrator' : 'Petugas' }}
+                {{ Auth::user()->role === 'admin' ? 'Owner' : 'Petugas Operasional' }}
             </div>
         </div>
 

@@ -7,6 +7,8 @@
     </ul>
 @endif
 
+<p style="color:#64748b;font-size:13px;margin-bottom:16px;">Pembayaran tunai yang diterima di loket langsung berstatus berhasil. Transfer, e-wallet, dan QRIS manual berstatus menunggu verifikasi sampai owner memverifikasinya.</p>
+
 <form action="{{ $action }}" method="POST" enctype="multipart/form-data">
     @csrf
 
