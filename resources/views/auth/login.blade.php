@@ -1,6 +1,6 @@
 <x-guest-layout>
     <h1 class="auth-title">Masuk ke RENTALKU</h1>
-    <p class="auth-subtitle">Masuk dengan akun admin, petugas, atau customer untuk melanjutkan.</p>
+    <p class="auth-subtitle">Masuk untuk mengelola penyewaan kendaraanmu dengan mudah.</p>
 
     @if (session('status'))
         <div class="auth-status">{{ session('status') }}</div>
