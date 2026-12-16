@@ -125,6 +125,30 @@ class NotifikasiWhatsappLayanan
             .'denda keterlambatan.');
     }
 
+    /**
+     * Notifikasi waktu sewa sudah habis untuk penyewa yang terlambat
+     * mengembalikan. Anti-duplikat per hari: command pagi membuat
+     * satu pesan per penyewaan per hari sampai kendaraan kembali.
+     */
+    public static function keterlambatanPengembalian(Penyewaan $p): ?NotifikasiWhatsapp
+    {
+        $hari = $p->hariTerlambat();
+        if ($hari < 1) {
+            return null;
+        }
+
+        return self::buat($p, 'keterlambatan_pengembalian',
+            'waktu sewa kendaraan Anda sudah habis. Batas pengembalian '
+            .self::tanggal($p->tanggal_rencana_kembali)
+            .' dan sampai hari ini kendaraan belum kami terima, '
+            .'sehingga terlambat '.$hari.' hari dengan estimasi denda '
+            .self::rupiah($p->estimasiDendaKeterlambatan())
+            .' (denda bertambah '.self::rupiah($p->harga_sewa_harian)
+            .' per hari sampai kendaraan kembali). Mohon segera '
+            .'kembalikan kendaraan atau hubungi kami bila ada kendala.',
+            perHari: true);
+    }
+
     public static function kendaraanKeluarGeofence(Penyewaan $p): ?NotifikasiWhatsapp
     {
         // Boleh berulang, tetapi maksimal satu per jam per penyewaan
@@ -141,6 +165,7 @@ class NotifikasiWhatsappLayanan
         string $jenis,
         string $isi,
         ?int $batasJam = null,
+        bool $perHari = false,
     ): ?NotifikasiWhatsapp {
         try {
             $penyewaan->loadMissing(['pelanggan', 'kendaraan']);
@@ -153,9 +178,11 @@ class NotifikasiWhatsappLayanan
 
             $duplikat = NotifikasiWhatsapp::where('penyewaan_id', $penyewaan->id)
                 ->where('jenis', $jenis)
-                ->when($batasJam,
-                    fn ($q) => $q->where('created_at', '>=', now()->subHours($batasJam)),
-                    fn ($q) => $q->where('status', 'menunggu'))
+                ->when($perHari,
+                    fn ($q) => $q->whereDate('created_at', now()->toDateString()),
+                    fn ($q) => $q->when($batasJam,
+                        fn ($q) => $q->where('created_at', '>=', now()->subHours($batasJam)),
+                        fn ($q) => $q->where('status', 'menunggu')))
                 ->exists();
 
             if ($duplikat) {

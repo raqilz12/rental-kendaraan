@@ -17,6 +17,7 @@ class NotifikasiWhatsapp extends Model
         'pembayaran_ditolak' => 'Pembayaran ditolak',
         'pengembalian_selesai' => 'Pengembalian selesai',
         'pengingat_pengembalian' => 'Pengingat pengembalian',
+        'keterlambatan_pengembalian' => 'Waktu sewa habis (terlambat)',
         'keluar_geofence' => 'Kendaraan keluar area',
     ];
 

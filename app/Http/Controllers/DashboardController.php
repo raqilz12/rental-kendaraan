@@ -125,6 +125,11 @@ class DashboardController extends Controller
             ->orderBy('tanggal_rencana_kembali')
             ->get();
 
+        // Penyewaan yang waktu sewanya sudah habis dan belum kembali.
+        $penyewaanTerlambat = $kembaliHariIni
+            ->filter(fn (Penyewaan $item) => $item->apakahTerlambat($hariIni))
+            ->values();
+
         $menungguKonfirmasi = Penyewaan::with(['pelanggan', 'kendaraan'])
             ->where('status', 'menunggu')
             ->latest()
@@ -179,6 +184,7 @@ class DashboardController extends Controller
             'stats',
             'mulaiHariIni',
             'kembaliHariIni',
+            'penyewaanTerlambat',
             'menungguKonfirmasi',
             'jumlahMenungguKonfirmasi',
             'dokumentasiBelumLengkap',

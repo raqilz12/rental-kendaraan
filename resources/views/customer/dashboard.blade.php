@@ -595,6 +595,25 @@
             <p class="peringatan" style="margin-bottom:20px;">Profil pelanggan belum terhubung ke akun ini, sehingga pemesanan belum dapat dilakukan. <a href="{{ route('customer.profil.index') }}">Lihat halaman Profil</a> atau hubungi petugas RENTALKU.</p>
         @endunless
 
+        @if($penyewaanAktif && $penyewaanAktif->apakahTerlambat())
+            <p class="peringatan" style="background:#fee2e2;border-color:#fca5a5;color:#991b1b;margin-bottom:20px;">
+                <strong>Waktu sewa sudah habis.</strong>
+                Penyewaan {{ $penyewaanAktif->kode_penyewaan }} ({{ $penyewaanAktif->kendaraan->nama_kendaraan }})
+                seharusnya kembali {{ $penyewaanAktif->tanggal_rencana_kembali->format('d/m/Y') }}
+                dan sampai hari ini terlambat {{ $penyewaanAktif->hariTerlambat() }} hari.
+                Estimasi denda keterlambatan Rp {{ number_format($penyewaanAktif->estimasiDendaKeterlambatan(), 0, ',', '.') }},
+                bertambah Rp {{ number_format($penyewaanAktif->harga_sewa_harian, 0, ',', '.') }} per hari sampai kendaraan kembali.
+                Mohon segera kembalikan kendaraan atau hubungi RENTALKU di 0822-1081-8086.
+            </p>
+        @elseif($penyewaanAktif && $penyewaanAktif->status === 'berlangsung' && $penyewaanAktif->tanggal_rencana_kembali->isToday())
+            <p class="peringatan" style="margin-bottom:20px;">
+                <strong>Masa sewa berakhir hari ini.</strong>
+                Penyewaan {{ $penyewaanAktif->kode_penyewaan }} ({{ $penyewaanAktif->kendaraan->nama_kendaraan }})
+                mohon dikembalikan hari ini {{ $penyewaanAktif->tanggal_rencana_kembali->format('d/m/Y') }}
+                untuk menghindari denda keterlambatan.
+            </p>
+        @endif
+
         @if($pelanggan)
         <!-- PENYEWAAN AKTIF / TERDEKAT -->
         <section class="panel">

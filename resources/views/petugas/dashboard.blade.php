@@ -59,9 +59,14 @@
         <a href="{{ route('admin.notifikasi-whatsapp.index') }}">Notifikasi WhatsApp</a>
     </nav>
 
-    @if($diLuarGeofence->isNotEmpty() || $notifikasiMenunggu > 0)
+    @if($penyewaanTerlambat->isNotEmpty() || $diLuarGeofence->isNotEmpty() || $notifikasiMenunggu > 0)
         <section class="petugas-peringatan">
             <strong>Perlu perhatian:</strong>
+            @if($penyewaanTerlambat->isNotEmpty())
+                {{ $penyewaanTerlambat->count() }} penyewaan terlambat dikembalikan
+                ({{ $penyewaanTerlambat->map(fn ($p) => $p->kode_penyewaan.' terlambat '.$p->hariTerlambat().' hari, estimasi denda Rp '.number_format($p->estimasiDendaKeterlambatan(), 0, ',', '.'))->implode('; ') }}) —
+                <a href="{{ route('admin.pengembalian.index') }}">lihat daftar belum kembali</a>.
+            @endif
             @if($diLuarGeofence->isNotEmpty())
                 {{ $diLuarGeofence->count() }} kendaraan di luar area geofence
                 ({{ $diLuarGeofence->map(fn ($p) => $p->kendaraan->nama_kendaraan ?? $p->kode_penyewaan)->implode(', ') }}) —
@@ -130,8 +135,9 @@
                                 <td>{{ $item->kendaraan->nama_kendaraan ?? '-' }}</td>
                                 <td>
                                     {{ $item->tanggal_rencana_kembali?->format('d/m/Y') }}
-                                    @if($item->tanggal_rencana_kembali?->toDateString() < $tanggalHariIni)
-                                        <span class="status ditolak">Terlambat</span>
+                                    @if($item->apakahTerlambat())
+                                        <span class="status ditolak">Terlambat {{ $item->hariTerlambat() }} hari</span>
+                                        <br>Estimasi denda Rp {{ number_format($item->estimasiDendaKeterlambatan(), 0, ',', '.') }}
                                     @endif
                                 </td>
                                 <td>

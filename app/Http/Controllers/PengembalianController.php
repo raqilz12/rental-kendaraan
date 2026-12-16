@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Pengembalian;
+use App\Models\Penyewaan;
 use App\Services\PengembalianLayanan;
 use Illuminate\Http\Request;
 
@@ -30,7 +31,14 @@ class PengembalianController extends Controller
             ->paginate(10)
             ->withQueryString();
 
-        return view('admin.pengembalian.index', compact('pengembalian'));
+        // Kendaraan yang masih di luar: penyewaan berlangsung yang
+        // belum dicatat pengembaliannya, yang terlambat tampil dulu.
+        $belumKembali = Penyewaan::belumKembali()
+            ->with(['pelanggan', 'kendaraan'])
+            ->orderBy('tanggal_rencana_kembali')
+            ->get();
+
+        return view('admin.pengembalian.index', compact('pengembalian', 'belumKembali'));
     }
 
     public function create(Request $request)
